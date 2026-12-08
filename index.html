@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Nihongo">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#121419" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json">
+<title>Nihongo Notebook</title>
+<meta name="claude:search" content="A Japanese course for absolute beginners: hiragana and katakana charts with audio, mnemonics and a tracing pad, spaced-repetition flashcards, and five starter grammar lessons with quizzes. Styled like a Japanese exercise book with manuscript-grid squares, sumi ink and a red seal accent. Similar to Anki, Duolingo or a Genki-style textbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@600&family=Zen+Kaku+Gothic+New:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, encouraging study companion
+   IDEA: a Japanese exercise book: genkouyoushi grid squares, sumi ink, a red hanko seal for "done"
+   PICTURE: one huge character in a gridded practice square you can trace on
+   COLOUR+TYPE: white paper, sumi ink, seal red accent, indigo support; Klee One for big kana, Inter + Zen Kaku Gothic New
+   LAYOUT: sticky top tabs; every view opens on its working thing; stacks under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121419);--ink:light-dark(#17181c,#ecebe6);--mut:light-dark(#5f626a,#a3a6ae);--card:light-dark(#f5f3ee,#1b1e25);--line:light-dark(#e2dccf,#2d313a);--red:light-dark(#cc3322,#ff6b57);--ind:light-dark(#22407e,#93b2ff);--ok:light-dark(#1d7548,#5fd39a);--soft:light-dark(#fbe9e6,#3a2220)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding-bottom:env(safe-area-inset-bottom);-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.jp,.brush{font-family:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif}.brush{font-family:"Klee One","Zen Kaku Gothic New",serif;font-weight:600}
+h1,h2,h3{line-height:1.1;text-wrap:balance;margin:0 0 .4em}h1{font-size:clamp(32px,5vw,48px)}h2{font-size:26px}h3{font-size:19px;margin-top:22px}
+button{font:inherit;color:inherit;cursor:pointer}select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;font-weight:600;text-decoration:none;color:inherit}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}.btn:disabled{opacity:.4;cursor:default}.btn svg{width:18px;height:18px}
+:focus-visible{outline:3px solid var(--ind);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px)}.mut{color:var(--mut)}.small{font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sq{position:relative;aspect-ratio:1;container-type:inline-size;border:2px solid var(--red);border-radius:4px;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat,var(--bg)}
+.big{position:absolute;inset:0;display:grid;place-items:center;font-size:68cqw;line-height:1;white-space:nowrap}
+.tip{background:var(--card);border-radius:12px;padding:14px 16px;margin:8px 0}
+.say{width:44px;height:44px;flex:none;border-radius:50%;border:1.5px solid var(--line);background:none;display:inline-grid;place-items:center;color:var(--ind)}.say svg{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top"><style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.top .in{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;padding:8px max(5vw,16px,env(safe-area-inset-right))}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;color:inherit;min-height:44px}
+.seal{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:var(--red);color:#fff;font-size:20px}
+nav.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav.tabs a{padding:8px 14px;border-radius:999px;text-decoration:none;color:var(--mut);font-weight:600;min-height:44px;display:flex;align-items:center;gap:6px}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.badge{background:var(--red);color:#fff;border-radius:999px;font-size:12px;padding:1px 7px;line-height:1.4}
+@media(max-width:600px){nav.tabs{margin-left:0;width:100%;justify-content:space-between}nav.tabs a{padding:8px 10px}}
+</style>
+<div class="in"><a class="logo" href="#home"><span class="seal brush">日</span><span>Nihongo Notebook</span></a>
+<nav class="tabs"><a href="#home">Home</a><a href="#kana">Kana</a><a href="#review">Review <span class="badge" id="dueBadge" hidden></span></a><a href="#lessons">Lessons</a></nav></div>
+</header>
+
+<main>
+<section class="view" id="v-home"><style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero .sq{width:100%;max-width:440px;justify-self:center}
+.sqcap{position:absolute;left:12px;bottom:8px;font-size:14px;color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:24px 0 0}
+.stat{background:var(--card);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--mut)}
+.stat b{display:block;font-size:26px;line-height:1.15;color:var(--ink)}
+.path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.step{border-top:3px solid var(--line);padding-top:12px}.step.on{border-color:var(--red)}.step.done{border-color:var(--ok)}
+.step b{display:block;margin-bottom:2px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.stats,.path{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div class="wrap">
+ <div class="hero">
+  <div class="sq"><div class="big brush" id="homeGlyph">あ</div><div class="sqcap" id="homeCap">Your first character: a</div></div>
+  <div>
+   <h1>Learn Japanese from zero</h1>
+   <p class="mut" id="homeLine">Start with hiragana: 46 basic characters that spell every sound in Japanese. A few new ones a day, reviewed right before you'd forget them.</p>
+   <div class="row"><a class="btn pri" href="#review" id="homeGo">Start learning</a><a class="btn" href="#kana">Kana chart</a><a class="btn" href="#lessons">Lessons</a></div>
+   <div class="stats" id="stats"></div>
+  </div>
+ </div>
+ <h2 style="margin-top:48px">Your path</h2>
+ <div class="path" id="path"></div>
+ <div class="tip" style="margin-top:32px"><b>Your progress lives on this phone.</b> <span class="mut">Copy a backup now and then (paste it into Notes) so you can restore it if you ever reinstall.</span>
+ <div class="row" style="margin-top:10px"><button class="btn" id="bkCopy">Copy backup</button><button class="btn" id="bkOpen">Restore from backup</button></div>
+ <div id="bkBox" hidden style="margin-top:10px"><textarea id="bkText" rows="4" style="width:100%;font:16px/1.4 monospace;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)" placeholder="Paste your backup here"></textarea><div class="row" style="margin-top:8px"><button class="btn pri" id="bkDo">Restore</button><span class="mut small" id="bkMsg"></span></div></div></div>
+</div>
+</section>
+
+<section class="view" id="v-kana" hidden><style>
+.kgrid{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:start}
+.pad{position:sticky;top:80px}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.guide{position:absolute;inset:0;display:grid;place-items:center;font-size:68cqw;line-height:1;opacity:.17;pointer-events:none;white-space:nowrap}
+.guide.off{opacity:0}
+.padinfo{display:flex;align-items:baseline;gap:12px;margin:12px 0 2px}.padinfo .rom{font-size:34px;font-weight:700}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;border-radius:999px;padding:8px 16px;min-height:38px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ktab{display:grid;gap:6px;margin:10px 0 8px}.ktab.c5{grid-template-columns:repeat(5,minmax(0,1fr))}.ktab.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kc{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 2px 6px;text-align:center;min-height:64px;position:relative}
+.kc .g{display:block;font-size:28px;line-height:1.15}.kc .r{font-size:13px;color:var(--mut)}
+.kc[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+.kc.seen::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ind)}.kc.learned::after{background:var(--ok)}
+.kc.empty{visibility:hidden}
+.tip .w{display:flex;gap:10px;align-items:center;margin-top:8px}
+@media(max-width:760px){.kgrid{grid-template-columns:1fr}.pad{position:static;max-width:400px}}
+</style>
+<div class="wrap"><div class="kgrid">
+ <div class="pad" id="pad">
+  <div class="sq"><div class="guide brush" id="guide">あ</div><canvas id="cv" aria-label="Tracing pad: draw over the faint character"></canvas></div>
+  <div class="padinfo"><span class="rom" id="padRom">a</span><span class="mut" id="padKind">hiragana</span></div>
+  <p id="padMn" style="margin:4px 0 12px"></p>
+  <div class="row"><button class="btn" id="padPrev" aria-label="Previous character">←</button><button class="btn" id="padSay"></button><button class="btn" id="padClear">Clear</button><button class="btn" id="padGuide">Hide guide</button><button class="btn" id="padNext" aria-label="Next character">→</button></div>
+ </div>
+ <div>
+  <div class="row" style="justify-content:space-between"><h2 style="margin:0">Kana chart</h2><div class="seg" id="kSeg"><button data-s="h" aria-pressed="true">Hiragana</button><button data-s="k" aria-pressed="false">Katakana</button></div></div>
+  <p class="mut">Tap a character to hear it and trace it on the pad. Blue dot: in your reviews. Green: learned.</p>
+  <h3>Basic sounds</h3><div class="ktab c5" id="kBasic"></div>
+  <h3>Voiced sounds ゛ ゜</h3>
+  <div class="tip">Two small ticks ゛ make a sound voiced: k→g, s→z, t→d, h→b. A small circle ゜ turns h into p. ぢ and づ sound like じ and ず and are rare.</div>
+  <div class="ktab c5" id="kDaku"></div>
+  <h3>Combinations</h3>
+  <div class="tip">A small ゃ ゅ ょ after an "i" kana blends into one beat: き + ゃ = kya, not ki-ya. It matters: びょういん (byōin) is a hospital, びよういん (biyōin) is a hair salon.
+   <div class="w"><button class="say" data-say="びょういん" aria-label="Hear byōin"></button><span class="jp">びょういん · hospital</span></div>
+   <div class="w"><button class="say" data-say="びよういん" aria-label="Hear biyōin"></button><span class="jp">びよういん · hair salon</span></div></div>
+  <div class="ktab c3" id="kYoon"></div>
+  <h3>Two more spelling rules</h3>
+  <div class="tip"><b>Small っ</b> doubles the next consonant with a tiny pause.
+   <div class="w"><button class="say" data-say="きって" aria-label="Hear kitte"></button><span class="jp">きって · kitte · stamp</span></div>
+   <div class="w"><button class="say" data-say="きて" aria-label="Hear kite"></button><span class="jp">きて · kite · come</span></div></div>
+  <div class="tip"><b>Long vowels</b> are held twice as long. Hiragana adds a vowel; katakana uses a dash ー.
+   <div class="w"><button class="say" data-say="おかあさん" aria-label="Hear okāsan"></button><span class="jp">おかあさん · okāsan · mother</span></div>
+   <div class="w"><button class="say" data-say="せんせい" aria-label="Hear sensei"></button><span class="jp">せんせい · sensē · teacher (えい is said ē)</span></div>
+   <div class="w"><button class="say" data-say="コーヒー" aria-label="Hear kōhī"></button><span class="jp">コーヒー · kōhī · coffee</span></div></div>
+ </div>
+</div></div>
+</section>
+
+<section class="view" id="v-review" hidden><style>
+.rv{max-width:680px;margin:0 auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px;align-items:center}
+.chip{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;background:none;min-height:44px;font-weight:600}
+.chip[aria-pressed=true]{border-color:var(--ind);color:var(--ind);background:color-mix(in srgb,var(--ind) 10%,transparent)}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0 16px}.bar i{display:block;height:100%;background:var(--red);transition:width .3s}
+.card{border:1.5px solid var(--line);border-radius:16px;padding:clamp(18px,4vw,32px);text-align:center}
+.card .sq{width:min(100%,250px);margin:0 auto 14px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--red);border:1.5px solid var(--red);border-radius:6px;padding:0 8px;margin-bottom:10px}
+.ans{font-size:30px;font-weight:700;margin:4px 0}.mean{font-size:20px;margin:2px 0 8px}
+.inp{width:100%;max-width:260px;font-size:22px;text-align:center;padding:10px;border-radius:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);margin:6px 0 12px}
+.ok{color:var(--ok);font-weight:700}.no{color:var(--red);font-weight:700}
+.grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.grades .btn{padding:8px 4px;flex-direction:column;gap:0;line-height:1.25}.grades small{font-weight:400;color:var(--mut);font-size:13px}
+.empty-st{background:var(--card);border-radius:16px;padding:28px;text-align:center}
+</style><div class="wrap"><div class="rv" id="rvBox"></div></div></section>
+
+<section class="view" id="v-lessons" hidden><style>
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px;margin-top:18px}
+.lcard{display:block;text-decoration:none;color:inherit;border:1.5px solid var(--line);border-radius:14px;padding:18px 70px 18px 18px;position:relative;min-height:120px}
+.lcard .n{font-size:14px;color:var(--mut);font-weight:600}.lcard h3{margin:4px 0}
+.lcard.locked{opacity:.5;pointer-events:none}
+.stamp{position:absolute;top:16px;right:16px;width:46px;height:46px;border:2px solid var(--red);color:var(--red);border-radius:50%;display:grid;place-items:center;font-size:20px;transform:rotate(-12deg)}
+</style><div class="wrap"><h1>Lessons</h1><p class="mut" style="max-width:60ch">Each lesson teaches a grammar pattern, ten or so words and a short quiz. Score 4 of 5 to stamp it complete, unlock the next lesson and send its words to your reviews.</p><div class="lgrid" id="lGrid"></div></div></section>
+
+<section class="view" id="v-lesson" hidden><style>
+.ls{max-width:760px;margin:0 auto}
+.back{color:var(--mut);text-decoration:none;font-weight:600;display:inline-flex;min-height:44px;align-items:center}
+.pt{border-top:1px solid var(--line);padding:20px 0 8px}
+.pat{display:inline-block;background:var(--card);border-radius:8px;padding:6px 12px;font-size:20px;margin:2px 0 8px}
+.ex{display:flex;gap:12px;align-items:flex-start;margin:12px 0}
+.ex .j{font-size:21px;line-height:1.4}.ex .ro{color:var(--ind);font-size:15px}.ex .en{color:var(--mut);font-size:15px}
+.hide-ro .ro{display:none}
+table.v{width:100%;border-collapse:collapse;margin-top:8px}table.v td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+table.v .j{font-size:19px}table.v .k{color:var(--mut);font-size:14px;margin-left:6px}
+.q{margin:18px 0}.q p{font-weight:600;margin:0}.opts{display:grid;gap:8px;margin-top:8px}
+.opt{text-align:left;border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;background:none;min-height:44px}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}.opt.wrong{border-color:var(--red);background:var(--soft)}
+.result{background:var(--card);border-radius:14px;padding:18px;margin:18px 0}
+@media(max-width:600px){table.v .ro{display:none}}
+</style><div class="wrap"><div class="ls" id="lsBox"></div></div></section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SPK='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4V5L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>';
+const MIN=6e4,DAY=864e5;
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>dstr(new Date());
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dstr(d)};
+
+/* ---------- kana ---------- */
+const parse=rows=>rows.map(r=>r.split(' ').map(t=>{if(t==='-')return null;const m=t.match(/^([^a-z]+)([a-z]+)$/);return {h:m[1],r:m[2]}}));
+const BASIC=parse(["あa いi うu えe おo","かka きki くku けke こko","さsa しshi すsu せse そso","たta ちchi つtsu てte とto","なna にni ぬnu ねne のno","はha ひhi ふfu へhe ほho","まma みmi むmu めme もmo","やya - ゆyu - よyo","らra りri るru れre ろro","わwa - - - をwo","んn - - - -"]);
+const DAKU=parse(["がga ぎgi ぐgu げge ごgo","ざza じji ずzu ぜze ぞzo","だda ぢji づzu でde どdo","ばba びbi ぶbu べbe ぼbo","ぱpa ぴpi ぷpu ぺpe ぽpo"]);
+const YOON=parse(["きゃkya きゅkyu きょkyo","しゃsha しゅshu しょsho","ちゃcha ちゅchu ちょcho","にゃnya にゅnyu にょnyo","ひゃhya ひゅhyu ひょhyo","みゃmya みゅmyu みょmyo","りゃrya りゅryu りょryo","ぎゃgya ぎゅgyu ぎょgyo","じゃja じゅju じょjo","びゃbya びゅbyu びょbyo","ぴゃpya ぴゅpyu ぴょpyo"]);
+const kata=s=>s.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+const MH={あ:"An apple with a stick pushed through it: a!",い:"Two eels swimming side by side: i (ee).",う:"Someone doubled over going \"oof\": u.",え:"A ninja doing a high kick and yelling \"eh!\"",お:"A golf ball (o) with a club swinging around it.",
+か:"A karate chop, with a dash for the impact: ka!",き:"A key with two teeth: ki.",く:"A cuckoo's open beak: ku.",け:"A keg with a tap on the side: ke.",こ:"Two koi fish swimming side by side: ko.",
+さ:"A saw cutting through a branch: sa.",し:"A fishing hook. She's fishing: shi.",す:"Someone swinging on a rope with a loop: su.",せ:"A big mouth with one tooth saying \"say cheese\": se.",そ:"A zig-zag of thread for sewing: so.",
+た:"The letters t and a squeezed together: ta.",ち:"A cheerleader with a big pompom: chi.",つ:"A tsunami wave curling over: tsu.",て:"A big hand reaching down (te means hand).",と:"A toe with a splinter in it: to.",
+な:"A nun kneeling by a cross: na.",に:"A knee next to two lines: ni (knee).",ぬ:"A bowl of noodles with chopsticks: nu.",ね:"A cat (neko) with a curled tail: ne.",の:"A \"no entry\" sign: no.",
+は:"Looks like H and a squeezed together: ha!",ひ:"A big grin going hee-hee: hi.",ふ:"Mount Fuji with clouds around it: fu.",へ:"A gentle hill you climb going \"heh\": he.",ほ:"Like は with a chimney on top, a home: ho.",
+ま:"A mama with a long braid: ma.",み:"Looks like the number 21: me at 21, mi.",む:"A cow's face going moo: mu.",め:"An eye with a tear (me means eye).",も:"A fishing hook catching more fish: mo.",
+や:"A yak's head with horns: ya.",ゆ:"A unique fish swimming in a loop: yu.",よ:"A yo-yo hanging on its string: yo.",
+ら:"A rabbit's ear and round body: ra.",り:"Two reeds swaying: ri.",る:"A route that ends in a loop: ru.",れ:"Like ね but with a straight tail, a rail: re.",ろ:"Like る but with no loop, a road: ro.",
+わ:"Like ね and れ but ends in a curve, a wave: wa.",を:"Someone surfing a wave going \"whoa\". Only used as the particle, said o.",ん:"A lowercase n with a tail: n."};
+const MK={ア:"An axe: a.",イ:"An easel leaning over: i (ee).",ウ:"Like う with a roof on top, a hut: u.",エ:"An elevator between two floors: e.",オ:"An opera singer with arms spread: o.",
+カ:"Like か without the dash, a karate chop: ka.",キ:"A key with two teeth: ki.",ク:"A cook's hat seen from the side: ku.",ケ:"A kebab on a stick: ke.",コ:"The corner of a box: ko.",
+サ:"A saddle on a fence: sa.",シ:"She looks up from the left: drops sit on the left, the stroke rises up. shi.",ス:"A stick figure taking a swing: su.",セ:"Like せ, a mouth saying \"say\": se.",ソ:"A needle stitching down: strokes are mostly vertical. so.",
+タ:"Like ク with an extra line, a taco: ta.",チ:"A cheerleader with arms out: chi.",ツ:"Tsunami drops falling from the top: tsu.",テ:"A telephone pole: te.",ト:"A totem pole with one wing: to.",
+ナ:"A knife cutting a cross: na.",ニ:"Two lines, and ni means two.",ヌ:"Noodles with chopsticks: nu.",ネ:"A net on a pole: ne.",ノ:"One stroke, no: no.",
+ハ:"Two lines laughing apart: ha!",ヒ:"A heel kicking out: hi.",フ:"A hook, like the top of ふ: fu.",ヘ:"Same as へ, a hill: he.",ホ:"A holy cross with two feet: ho.",
+マ:"Mama's face looking down: ma.",ミ:"Three lines: me, me, me (mi).",ム:"A cow's nose: mu.",メ:"An X marks the spot on a medal: me.",モ:"Like も, more hooks: mo.",
+ヤ:"A yak's horn: ya.",ユ:"A U-turn: yu.",ヨ:"A backwards E, yo!",
+ラ:"A rabbit ear on top: ra.",リ:"Like り, two reeds: ri.",ル:"Roots spreading in the ground: ru.",レ:"A lever, or a check mark: re.",ロ:"A box, like a road sign: ro.",
+ワ:"The top of a wagon: wa.",ヲ:"Whoa, a rare one: used only as the particle, said o.",ン:"Strokes lean flat (unlike ソ), like a winking n: n."};
+const SMALL={'ゃ':'ya','ゅ':'yu','ょ':'yo'};
+const KANA=[],CARDS={},ROM={};
+for(const s of ['h','k'])for(const [g,rows] of [['basic',BASIC],['daku',DAKU],['yoon',YOON]])for(const row of rows)for(const c of row){if(!c)continue;const ch=s==='h'?c.h:kata(c.h);const it={id:s+':'+ch,t:'kana',s,g,ch,r:c.r};KANA.push(it);CARDS[it.id]=it;ROM[ch]=c.r}
+const ALT={shi:['si'],chi:['ti'],tsu:['tu'],fu:['hu'],ji:['zi','di'],zu:['du'],wo:['o'],n:['nn'],sha:['sya'],shu:['syu'],sho:['syo'],cha:['tya','cya'],chu:['tyu','cyu'],cho:['tyo','cyo'],ja:['zya','jya'],ju:['zyu','jyu'],jo:['zyo','jyo']};
+function mnem(c){
+ if(c.g==='basic')return (c.s==='h'?MH:MK)[c.ch]||'';
+ if(c.g==='daku'){const p=c.r[0]==='p',base=String.fromCharCode(c.ch.charCodeAt(0)-(p?2:1));return `${base} (${ROM[base]}) + ${p?'゜':'゛'} → ${c.r}. ${p?'The circle turns h into p.':'The ticks make the sound voiced.'}`}
+ const a=c.ch[0],b=c.ch[1];return `${a} (${ROM[a]}) + small ${b} (${SMALL[b]||ROM[b]||''}) → ${c.r}, said as one beat.`;
+}
+
+/* ---------- lessons ---------- */
+const LESSONS=[
+{n:1,t:'Introducing yourself',s:'は and です: "A is B"',
+ pts:[
+ {h:'"A is B"',p:'A は B です',x:'は marks the topic, the thing you are talking about. As a particle it is written は but said "wa". です at the end makes the sentence polite.',ex:[['わたしは がくせいです。','Watashi wa gakusei desu.','I am a student.'],['やまださんは せんせいです。','Yamada-san wa sensei desu.','Ms. Yamada is a teacher.']]},
+ {h:'"A is not B"',p:'A は B じゃないです',x:'Swap です for じゃないです to make it negative.',ex:[['わたしは にほんじんじゃないです。','Watashi wa nihonjin ja nai desu.',"I'm not Japanese."],['たなかさんは がくせいじゃないです。','Tanaka-san wa gakusei ja nai desu.','Mr. Tanaka is not a student.']]},
+ {h:'さん after names',p:'name + さん',x:'Put さん after other people\'s names, like Mr. or Ms., but never after your own. You can drop わたしは when it is obvious you mean yourself.',ex:[['アメリカじんです。','Amerikajin desu.',"(I'm) American."]]},
+ {h:'Your first introduction',p:'はじめまして。〜です。',x:'Almost every first meeting starts with this set phrase.',ex:[['はじめまして。アレックスです。よろしく おねがいします。','Hajimemashite. Arekkusu desu. Yoroshiku onegaishimasu.',"Nice to meet you. I'm Alex. Pleased to meet you."]]}],
+ vocab:[['わたし','私','watashi','I, me'],['あなた','','anata','you'],['がくせい','学生','gakusei','student'],['せんせい','先生','sensei','teacher'],['にほんじん','日本人','nihonjin','Japanese person'],['アメリカじん','アメリカ人','amerikajin','American person'],['ともだち','友だち','tomodachi','friend'],['なまえ','名前','namae','name'],['はい','','hai','yes'],['いいえ','','iie','no']],
+ quiz:[['Which particle marks the topic and is said "wa"?','は','わ','を','か'],['How do you say "I am a student"?','わたしは がくせいです。','わたしは がくせいじゃないです。','わたしを がくせいです。','がくせいは わたしか。'],['わたしは せんせいじゃないです means…',"I'm not a teacher.","I'm a teacher.",'Are you a teacher?','The teacher is me.'],['When do you add さん?',"After other people's names",'After your own name','At the end of every sentence','Only after teachers\' names'],['When do you say はじめまして?','When meeting someone for the first time','When saying goodbye','Before eating','When apologising']]},
+{n:2,t:'Asking questions',s:'か and これ・それ・あれ',
+ pts:[
+ {h:'Questions with か',p:'〜ですか。',x:'Add か to the end of a sentence to turn it into a question. Answer with はい (yes) or いいえ (no).',ex:[['がくせいですか。','Gakusei desu ka?','Are you a student?'],['はい、がくせいです。','Hai, gakusei desu.',"Yes, I'm a student."],['いいえ、がくせいじゃないです。','Iie, gakusei ja nai desu.',"No, I'm not a student."]]},
+ {h:'This, that, that over there',p:'これ・それ・あれ・どれ',x:'これ is near you, それ is near the listener, あれ is far from both of you, and どれ asks "which one?". They stand alone, like nouns.',ex:[['これは ほんです。','Kore wa hon desu.','This is a book.'],['それは ペンですか。','Sore wa pen desu ka?','Is that a pen?']]},
+ {h:'Asking "what?"',p:'なんですか。',x:'なに means "what". Right before です it usually becomes なん.',ex:[['あれは なんですか。','Are wa nan desu ka?','What is that over there?'],['あれは ねこです。','Are wa neko desu.',"That's a cat."]]}],
+ vocab:[['これ','','kore','this (near me)'],['それ','','sore','that (near you)'],['あれ','','are','that (over there)'],['どれ','','dore','which one?'],['なん','何','nan','what'],['ほん','本','hon','book'],['ペン','','pen','pen'],['かばん','','kaban','bag'],['ねこ','猫','neko','cat'],['いぬ','犬','inu','dog']],
+ quiz:[['What do you add to the end of a sentence to make it a question?','か','は','の','を'],['Something near the listener, away from you, is…','それ','これ','あれ','どれ'],['"What is that over there?"','あれは なんですか。','これは なんですか。','あれは ほんです。','それは なんですか。'],['ねこですか。 means…','Is it a cat?',"It's a cat.","It's not a cat.",'Which one is the cat?'],['How do you ask "which one?"','どれ','あれ','なん','これ']]},
+{n:3,t:'Whose is it?',s:'の and この・その・あの',
+ pts:[
+ {h:'Belonging with の',p:'A の B',x:'A の B means "A\'s B" or "B of A". The owner comes first.',ex:[['わたしの ほん','watashi no hon','my book'],['にほんごの せんせい','nihongo no sensei','a Japanese teacher (teacher of Japanese)']]},
+ {h:'This book, that bag',p:'この・その・あの + noun',x:'These work like これ・それ・あれ, but they must have a noun right after them.',ex:[['この かさは わたしのです。','Kono kasa wa watashi no desu.','This umbrella is mine.'],['あの いえは おおきいです。','Ano ie wa ookii desu.','That house over there is big.']]},
+ {h:'Asking "whose?"',p:'だれの 〜ですか。',x:'だれ means "who"; だれの means "whose".',ex:[['それは だれの くるまですか。','Sore wa dare no kuruma desu ka?','Whose car is that?'],['ともだちの くるまです。','Tomodachi no kuruma desu.',"It's my friend's car."]]}],
+ vocab:[['この','','kono','this ~'],['その','','sono','that ~'],['あの','','ano','that ~ over there'],['だれ','誰','dare','who'],['くるま','車','kuruma','car'],['いえ','家','ie','house'],['でんわ','電話','denwa','phone'],['かさ','傘','kasa','umbrella'],['にほんご','日本語','nihongo','Japanese (language)'],['えいご','英語','eigo','English (language)']],
+ quiz:[['"my phone"','わたしの でんわ','でんわの わたし','わたしは でんわ','わたしを でんわ'],['Which one must be followed by a noun?','この','これ','それ','あれ'],['"this book"','この ほん','これ ほん','この ほんの','これの ほん'],['だれの かばんですか。 means…','Whose bag is it?','Who is the bag?','Is it my bag?','Where is the bag?'],['あの いえ means…','that house over there','this house','my house','which house']]},
+{n:4,t:'Doing things',s:'ます verbs with を・に・で',
+ pts:[
+ {h:'Polite verbs',p:'〜ます・〜ません・〜ました',x:'Polite verbs end in ます for now or the future. Change it to ません for "don\'t" and ました for the past.',ex:[['コーヒーを のみません。','Kōhī o nomimasen.',"I don't drink coffee."],['きのう えいがを みました。','Kinō eiga o mimashita.','I watched a movie yesterday.']]},
+ {h:'を marks the object',p:'noun を verb',x:'を (said "o") marks the thing the action is done to.',ex:[['みずを のみます。','Mizu o nomimasu.','I drink water.']]},
+ {h:'に for where you go, で for where it happens',p:'place に いきます ・ place で verb',x:'に marks a destination. で marks the place where an action takes place.',ex:[['あした がっこうに いきます。','Ashita gakkō ni ikimasu.',"I'll go to school tomorrow."],['うちで ごはんを たべます。','Uchi de gohan o tabemasu.','I eat at home.']]},
+ {h:'The verb goes last',p:'when · where · what · verb',x:'Japanese sentences end with the verb. Time words like あした and まいにち usually come first.',ex:[['まいにち うちで にほんごを べんきょうします。','Mainichi uchi de nihongo o benkyō shimasu.','I study Japanese at home every day.']]}],
+ vocab:[['たべます','食べます','tabemasu','eat'],['のみます','飲みます','nomimasu','drink'],['いきます','行きます','ikimasu','go'],['みます','見ます','mimasu','see, watch'],['します','','shimasu','do'],['みず','水','mizu','water'],['ごはん','ご飯','gohan','rice, meal'],['がっこう','学校','gakkō','school'],['うち','','uchi','home'],['あした','明日','ashita','tomorrow'],['まいにち','毎日','mainichi','every day']],
+ quiz:[['"I don\'t drink."','のみません','のみます','のみました','のみませんか'],['Which particle marks the object of a verb?','を','に','で','は'],['"I go to school": がっこう＿ いきます','に','を','で','の'],['"I ate a meal at home."','うちで ごはんを たべました。','うちに ごはんを たべます。','ごはんで うちを たべました。','うちを ごはんで たべました。'],['まいにち テニスを します。 means…','I play tennis every day.','I played tennis yesterday.',"I don't play tennis.",'I watch tennis every day.']]},
+{n:5,t:'Describing things',s:'い and な adjectives',
+ pts:[
+ {h:'い-adjectives',p:'〜い + noun ・ 〜いです',x:'Most adjectives end in い. Put them right before a noun, or before です.',ex:[['おおきい いぬ','ookii inu','a big dog'],['この ほんは たかいです。','Kono hon wa takai desu.','This book is expensive.']]},
+ {h:'"Not" for い-adjectives',p:'〜い → 〜くないです',x:'Drop the final い and add くないです. いい (good) is irregular: よくないです.',ex:[['きょうは さむくないです。','Kyō wa samuku nai desu.',"It's not cold today."],['これは よくないです。','Kore wa yoku nai desu.',"This isn't good."]]},
+ {h:'な-adjectives',p:'〜な + noun ・ 〜じゃないです',x:'な-adjectives need な before a noun. Their negative works like nouns: じゃないです.',ex:[['しずかな いえ','shizuka na ie','a quiet house'],['この いえは しずかじゃないです。','Kono ie wa shizuka ja nai desu.',"This house isn't quiet."]]},
+ {h:'Watch out for きれい',p:'きれいな ねこ',x:'きれい (pretty, clean) ends in い but it is a な-adjective. So is ゆうめい (famous).',ex:[['きれいな ねこですね。','Kirei na neko desu ne.',"What a pretty cat."]]}],
+ vocab:[['おおきい','大きい','ookii','big'],['ちいさい','小さい','chiisai','small'],['たかい','高い','takai','expensive, tall'],['やすい','安い','yasui','cheap'],['おいしい','','oishii','tasty'],['さむい','寒い','samui','cold (weather)'],['しずか','静か','shizuka','quiet'],['きれい','','kirei','pretty, clean'],['げんき','元気','genki','healthy, lively'],['すき','好き','suki','liked, favourite']],
+ quiz:[['"It\'s not big."','おおきくないです','おおきいじゃないです','おおきなです','おおきいないです'],['"a quiet house"','しずかな いえ','しずかい いえ','しずかの いえ','しずかく いえ'],['Which one is a な-adjective?','きれい','おいしい','さむい','たかい'],['How do you say "not good"?','よくないです','いくないです','いいじゃないです','よいないです'],['この ねこは げんきです。 means…','This cat is lively.','This cat is quiet.',"This cat isn't healthy.",'Is this cat lively?']]}
+];
+const VOCAB=[];
+for(const L of LESSONS)for(const v of L.vocab){const it={id:'v:'+v[0],t:'word',k:v[0],kj:v[1],r:v[2],en:v[3],n:L.n};VOCAB.push(it);CARDS[it.id]=it}
+
+/* ---------- state + sync ---------- */
+const KEY='nihongo-notebook-v1';
+const fresh=()=>({srs:{},done:{},daily:{},streak:{n:0,last:''},set:{h:true,k:false,v:true,per:15,romaji:true},updated:0});
+const merge=o=>{const b=fresh();return Object.assign(b,o||{},{set:Object.assign(b.set,(o&&o.set)||{}),streak:Object.assign(b.streak,(o&&o.streak)||{})})};
+let S=fresh();
+try{const raw=localStorage.getItem(KEY);if(raw)S=merge(JSON.parse(raw))}catch(e){}
+function save(){S.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+$('#bkCopy').onclick=async()=>{const t='NN1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(t);$('#bkCopy').textContent='Copied!'}catch(e){$('#bkBox').hidden=false;$('#bkText').value=t;$('#bkMsg').textContent='Copy the text above.'}setTimeout(()=>$('#bkCopy').textContent='Copy backup',2000)};
+$('#bkOpen').onclick=()=>{$('#bkBox').hidden=false;$('#bkText').focus()};
+$('#bkDo').onclick=()=>{try{const t=$('#bkText').value.trim().replace(/^NN1:/,'');S=merge(JSON.parse(decodeURIComponent(escape(atob(t)))));save();$('#bkMsg').textContent='Restored.';route()}catch(e){$('#bkMsg').textContent="That doesn't look like a backup."}};
+
+/* ---------- audio ---------- */
+if(window.speechSynthesis){try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}}
+function fallback(t){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';const v=ss.getVoices().find(v=>/^ja/i.test(v.lang));if(v)u.voice=v;u.rate=.85;ss.speak(u)}catch(e){}}
+const say=fallback;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});
+
+/* ---------- SRS ---------- */
+function nextState(c,g,now){
+ c=c?Object.assign({},c):{ivl:0,ease:2.5,reps:0,lapse:0,step:0,due:now};
+ if(g===0){if(c.ivl>=1)c.lapse++;c.ivl=0;c.step=0;c.ease=Math.max(1.3,c.ease-.2);c.due=now+MIN}
+ else if(c.ivl<1){
+  if(g===1){c.due=now+6*MIN}
+  else if(g===2){if(!c.step){c.step=1;c.due=now+10*MIN}else{c.ivl=1;c.due=now+DAY}}
+  else{c.ivl=4;c.ease+=.15;c.due=now+4*DAY}
+ }else{
+  if(g===1){c.ivl=Math.max(1,c.ivl*1.2);c.ease=Math.max(1.3,c.ease-.15)}
+  else if(g===2)c.ivl=c.ivl*c.ease;
+  else{c.ivl=c.ivl*c.ease*1.3;c.ease+=.15}
+  c.ivl=Math.round(c.ivl*10)/10;c.due=now+c.ivl*DAY;
+ }
+ c.reps++;return c;
+}
+const fmt=ms=>{if(ms<=0)return 'now';const m=ms/MIN;if(m<60)return Math.max(1,Math.round(m))+' min';const h=m/60;if(h<24)return Math.round(h)+' h';const d=h/24;return d<45?Math.round(d)+' d':Math.round(d/30)+' mo'};
+const learned=id=>S.srs[id]&&S.srs[id].ivl>=1;
+function bump(){const t=today();if(S.streak.last===t)return;S.streak.n=S.streak.last===yesterday()?S.streak.n+1:1;S.streak.last=t}
+const streak=()=>(S.streak.last===today()||S.streak.last===yesterday())?S.streak.n:0;
+function poolAll(){const o=[];if(S.set.h)KANA.forEach(k=>{if(k.s==='h')o.push(k.id)});if(S.set.k)KANA.forEach(k=>{if(k.s==='k')o.push(k.id)});if(S.set.v)VOCAB.forEach(v=>{if(S.done[v.n])o.push(v.id)});return o.filter(id=>!S.srs[id])}
+function newLeft(){const d=S.daily[today()];return Math.max(0,S.set.per-(d?d.n:0))}
+function dueIds(){const now=Date.now();return Object.keys(S.srs).filter(id=>CARDS[id]&&S.srs[id].due<=now)}
+function badge(){const n=dueIds().length,b=$('#dueBadge');b.hidden=!n;b.textContent=n}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- home ---------- */
+function renderHome(){
+ const due=dueIds().length,nl=Math.min(newLeft(),poolAll().length);
+ const nxt=KANA.find(k=>!S.srs[k.id]&&(k.s==='h'||S.set.k));
+ $('#homeGlyph').textContent=nxt?nxt.ch:'語';
+ $('#homeCap').textContent=nxt?(Object.keys(S.srs).length?'Next new character: ':'Your first character: ')+nxt.r:'Every kana started!';
+ const started=Object.keys(S.srs).length>0;
+ $('#homeLine').textContent=!started?'Start with hiragana: 46 basic characters that spell every sound in Japanese. A few new ones a day, reviewed right before you would forget them.':(due+nl?`You have ${due} review${due===1?'':'s'} and ${nl} new card${nl===1?'':'s'} waiting today.`:'All caught up for today. Try the next lesson, or trace a few kana for practice.');
+ const go=$('#homeGo');go.textContent=!started?'Start learning':(due+nl?`Review ${due+nl} cards`:'Next lesson');go.href=due+nl||!started?'#review':'#lessons';
+ const hl=KANA.filter(k=>k.s==='h'&&learned(k.id)).length,kl=KANA.filter(k=>k.s==='k'&&learned(k.id)).length,wl=VOCAB.filter(v=>learned(v.id)).length,ld=Object.keys(S.done).length;
+ $('#stats').innerHTML=[[streak(),'day streak'],[hl+kl,'kana learned'],[wl,'words learned'],[ld+'/'+LESSONS.length,'lessons']].map(([b,l])=>`<div class="stat"><b>${b}</b>${l}</div>`).join('');
+ const steps=[
+  {t:'1 · Hiragana',d:`${hl} of 104 learned`,st:hl>=104?'done':'on'},
+  {t:'2 · Katakana',d:S.set.k?`${kl} of 104 learned`:'Switch it on in Review once hiragana feels easy',st:kl>=104?'done':(S.set.k?'on':'')},
+  {t:'3 · Lessons 1–5',d:`${ld} of 5 done · ${wl} of ${VOCAB.length} words`,st:ld>=5?'done':(ld||hl>=46?'on':'')},
+  {t:'4 · Coming next',d:'More grammar, first kanji, reading practice and a conversation partner',st:''}];
+ $('#path').innerHTML=steps.map(s=>`<div class="step ${s.st}"><b>${s.t}</b><span class="mut small">${s.d}</span></div>`).join('');
+}
+
+/* ---------- kana chart + pad ---------- */
+let kScript='h',kId='h:あ',guideOn=true;
+const cur=()=>CARDS[kId];
+function cellHTML(c){if(!c)return '<div class="kc empty"></div>';const ch=kScript==='h'?c.h:kata(c.h),id=kScript+':'+ch,s=S.srs[id];
+ return `<button class="kc jp ${s?(s.ivl>=1?'learned':'seen'):''}" data-id="${id}" aria-pressed="${id===kId}"><span class="g">${ch}</span><span class="r">${c.r}</span></button>`}
+function renderKana(){
+ $('#kBasic').innerHTML=BASIC.flat().map(cellHTML).join('');
+ $('#kDaku').innerHTML=DAKU.flat().map(cellHTML).join('');
+ $('#kYoon').innerHTML=YOON.flat().map(cellHTML).join('');
+ document.querySelectorAll('#kSeg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===kScript));
+ renderPad();
+}
+function renderPad(){const c=cur();$('#guide').textContent=c.ch;$('#guide').style.fontSize=c.ch.length>1?'44cqw':'';$('#padRom').textContent=c.r;
+ $('#padKind').textContent=(c.s==='h'?'hiragana':'katakana')+' · '+({basic:'basic',daku:'voiced',yoon:'combination'})[c.g];
+ $('#padMn').textContent=mnem(c);$('#guide').classList.toggle('off',!guideOn);$('#padGuide').textContent=guideOn?'Hide guide':'Show guide';clearPad()}
+function pick(id,speak){kId=id;document.querySelectorAll('.kc').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));renderPad();if(speak)say(cur().ch)}
+document.querySelector('#v-kana').addEventListener('click',e=>{
+ const k=e.target.closest('.kc');if(k&&k.dataset.id){pick(k.dataset.id,true);if(innerWidth<760)$('#pad').scrollIntoView({behavior:'smooth',block:'start'});return}
+ const sg=e.target.closest('#kSeg button');if(sg){kScript=sg.dataset.s;const c=cur();kId=kScript+':'+(kScript==='h'?c.ch.replace(/[ァ-ヶ]/g,x=>String.fromCharCode(x.charCodeAt(0)-0x60)):kata(c.ch));renderKana()}
+});
+$('#padSay').innerHTML=SPK+' Hear it';
+$('#padSay').onclick=()=>say(cur().ch);
+$('#padClear').onclick=()=>clearPad();
+$('#padGuide').onclick=()=>{guideOn=!guideOn;renderPad()};
+const step=d=>{const list=KANA.filter(k=>k.s===kScript),i=list.findIndex(k=>k.id===kId);pick(list[(i+d+list.length)%list.length].id,true)};
+$('#padPrev').onclick=()=>step(-1);$('#padNext').onclick=()=>step(1);
+const cv=$('#cv'),cx=cv.getContext('2d');let drawing=false;
+function sizeCv(){const r=cv.getBoundingClientRect();if(!r.width)return;const d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cx.setTransform(d,0,0,d,0,0);cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=Math.max(7,r.width/24);cx.strokeStyle=getComputedStyle(document.body).color}
+function clearPad(){cx.save();cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.restore()}
+const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+cv.addEventListener('pointerdown',e=>{drawing=true;cv.setPointerCapture(e.pointerId);cx.strokeStyle=getComputedStyle(document.body).color;const [x,y]=pos(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke()});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const [x,y]=pos(e);cx.lineTo(x,y);cx.stroke()});
+const endDraw=()=>{drawing=false};cv.addEventListener('pointerup',endDraw);cv.addEventListener('pointercancel',endDraw);
+const roCv=new ResizeObserver(()=>sizeCv());roCv.observe(cv);
+
+/* ---------- review ---------- */
+let Q=null;
+function startSession(){
+ const due=shuffle(dueIds()),fresh_=poolAll().slice(0,newLeft()),q=[];
+ let i=0,j=0;while(i<due.length||j<fresh_.length){for(let k=0;k<3&&i<due.length;k++)q.push(due[i++]);if(j<fresh_.length)q.push(fresh_[j++])}
+ if(!q.length)return;
+ Q={queue:q,done:0,right:0,intro:new Set(),cur:null,phase:'',typed:'',ok:false,fin:false};advance();
+}
+function advance(){if(!Q.queue.length){Q.fin=true;renderReview();return}Q.cur=Q.queue.shift();Q.phase=(!S.srs[Q.cur]&&!Q.intro.has(Q.cur))?'intro':'ask';Q.typed='';renderReview()}
+function applyGrade(g){const id=Q.cur,now=Date.now(),isNew=!S.srs[id];S.srs[id]=nextState(S.srs[id],g,now);
+ const t=today();S.daily[t]=S.daily[t]||{n:0,r:0};S.daily[t].r++;if(isNew)S.daily[t].n++;
+ for(const k of Object.keys(S.daily))if(k<dstr(new Date(Date.now()-30*DAY)))delete S.daily[k];
+ bump();Q.done++;if(g>0)Q.right++;
+ if(S.srs[id].due-now<20*MIN)Q.queue.splice(Math.min(4,Q.queue.length),0,id);
+ save();badge()}
+function glyphBox(txt){const n=[...txt].length;return `<div class="sq"><div class="big brush jp" style="font-size:${Math.min(68,92/n).toFixed(1)}cqw">${esc(txt)}</div></div>`}
+function renderReview(){
+ const box=$('#rvBox');
+ if(!Q){
+  const due=dueIds().length,pool=poolAll(),nl=Math.min(newLeft(),pool.length),nextDue=Object.values(S.srs).reduce((m,c)=>Math.min(m,c.due),Infinity);
+  const decks=[['h','Hiragana'],['k','Katakana'],['v','Lesson words']].map(([k,l])=>`<button class="chip" data-act="deck" data-k="${k}" aria-pressed="${!!S.set[k]}">${l}</button>`).join('');
+  const per=[5,10,15,20,30].map(n=>`<option value="${n}" ${n===S.set.per?'selected':''}>${n}</option>`).join('');
+  const noWords=S.set.v&&!Object.keys(S.done).length?'<p class="small mut">Lesson words join once you pass a lesson.</p>':'';
+  const first=pool[0]&&CARDS[pool[0]];
+  box.innerHTML=`<h1>Review</h1><p class="mut">${due} due now · ${nl} new today</p>
+  <div class="chips">${decks}<label class="chip" style="display:flex;gap:8px;align-items:center">New per day <select id="perSel">${per}</select></label></div>${noWords}
+  ${due+nl?`<div class="card">${glyphBox(due?'復習':(first.t==='kana'?first.ch:first.k))}<p>${due?`${due} card${due===1?'':'s'} to review${nl?` and ${nl} new`:''}.`:`${nl} new card${nl===1?'':'s'} to meet.`} New cards are shown to you first, then tested a little later.</p><button class="btn pri" data-act="start">Start · ${due+nl} cards</button></div>`
+  :`<div class="empty-st"><h2>All caught up</h2><p class="mut">${isFinite(nextDue)?'Next review in '+fmt(nextDue-Date.now())+'.':'Turn on a deck above to begin.'}</p><a class="btn" href="#lessons">Go to lessons</a></div>`}
+  <p class="small mut" style="margin-top:18px">Kana cards: type the romaji. Word cards: recall the meaning, then rate yourself honestly. Cards you miss come back sooner.</p>`;
+  return;
+ }
+ if(Q.fin){const p=Q.done?Math.round(Q.right/Q.done*100):0;box.innerHTML=`<div class="empty-st"><div class="seal brush" style="width:64px;height:64px;font-size:34px;margin:0 auto 12px;border-radius:12px">済</div><h2>Session complete</h2><p class="mut">${Q.done} answers · ${p}% right · ${streak()} day streak</p><div class="row" style="justify-content:center"><button class="btn pri" data-act="back">Back to Review</button><a class="btn" href="#home">Home</a></div></div>`;return}
+ const id=Q.cur,c=CARDS[id],left=Q.queue.length+1,pct=Q.done/(Q.done+left)*100,kana=c.t==='kana',txt=kana?c.ch:c.k;
+ let h=`<div class="row" style="justify-content:space-between"><span class="mut">${Q.done} done · ${left} left</span><button class="chip" data-act="quit">End session</button></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="card">`;
+ if(Q.phase==='intro'){
+  h+=`<span class="tag">New</span>${glyphBox(txt)}<div class="ans">${esc(kana?c.r:c.en)}</div>${kana?`<p>${esc(mnem(c))}</p>`:`<p class="mut">${esc(c.r)}${c.kj?` · <span class="jp">${esc(c.kj)}</span>`:''}</p>`}
+  <div class="row" style="justify-content:center"><button class="say" data-say="${esc(txt)}" aria-label="Hear it">${SPK}</button><button class="btn pri" data-act="got" id="mainBtn">Got it</button></div>`;
+ }else if(kana){
+  if(Q.phase==='ask')h+=`${glyphBox(txt)}<label for="ans" class="mut" style="display:block">Type the romaji</label><input id="ans" class="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><div class="row" style="justify-content:center"><button class="btn" data-act="dk">Don't know</button><button class="btn pri" data-act="check">Check</button></div>`;
+  else h+=`${glyphBox(txt)}<p class="${Q.ok?'ok':'no'}">${Q.ok?'Correct':(Q.typed?'You typed "'+esc(Q.typed)+'"':'Here it is')}</p><div class="ans">${esc(c.r)}</div><p>${esc(mnem(c))}</p><div class="row" style="justify-content:center"><button class="say" data-say="${esc(txt)}" aria-label="Hear it">${SPK}</button><button class="btn pri" data-act="next" id="mainBtn">Next</button></div>`;
+ }else{
+  h+=glyphBox(txt);
+  if(Q.phase==='ask')h+=`<p class="mut">What does it mean?</p><div class="row" style="justify-content:center"><button class="say" data-say="${esc(txt)}" aria-label="Hear it">${SPK}</button><button class="btn pri" data-act="reveal" id="mainBtn">Show answer</button></div>`;
+  else{const now=Date.now(),labels=['Again','Hard','Good','Easy'];
+   h+=`<div class="mean">${esc(c.en)}</div><p class="mut">${esc(c.r)}${c.kj?` · <span class="jp">${esc(c.kj)}</span>`:''} · lesson ${c.n}</p><button class="say" data-say="${esc(txt)}" aria-label="Hear it">${SPK}</button>
+   <div class="grades">${labels.map((l,g)=>`<button class="btn ${g===2?'pri':''}" data-act="grade" data-g="${g}">${l}<small style="${g===2?'color:#fff':''}">${fmt(nextState(S.srs[id],g,now).due-now)}</small></button>`).join('')}</div>`}
+ }
+ box.innerHTML=h+'</div>';
+ const a=$('#ans');if(a)a.focus({preventScroll:true});else{const m=$('#mainBtn');if(m)m.focus({preventScroll:true})}
+}
+function check(dk){const c=CARDS[Q.cur],v=dk?'':($('#ans').value||'').trim().toLowerCase().replace(/\s+/g,'');
+ Q.typed=v;Q.ok=!!v&&(v===c.r||(ALT[c.r]||[]).includes(v));Q.phase='show';applyGrade(Q.ok?2:0);renderReview();say(c.ch)}
+$('#rvBox').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='deck'){S.set[b.dataset.k]=!S.set[b.dataset.k];save();renderReview()}
+ else if(a==='start')startSession();
+ else if(a==='quit'||a==='back'){Q=null;renderReview()}
+ else if(a==='got'){Q.intro.add(Q.cur);Q.queue.splice(Math.min(2,Q.queue.length),0,Q.cur);advance()}
+ else if(a==='check')check(false);
+ else if(a==='dk')check(true);
+ else if(a==='next')advance();
+ else if(a==='reveal'){Q.phase='show';renderReview();say(CARDS[Q.cur].k)}
+ else if(a==='grade'){applyGrade(+b.dataset.g);advance()}
+});
+$('#rvBox').addEventListener('keydown',e=>{if(e.target.id==='ans'&&e.key==='Enter'){e.preventDefault();check(false)}});
+$('#rvBox').addEventListener('change',e=>{if(e.target.id==='perSel'){S.set.per=+e.target.value;save();renderReview()}});
+
+/* ---------- lessons ---------- */
+const unlocked=n=>n===1||!!S.done[n-1];
+function renderLessons(){
+ $('#lGrid').innerHTML=LESSONS.map(L=>{const ok=unlocked(L.n),d=S.done[L.n];
+  return `<a class="lcard ${ok?'':'locked'}" href="#lesson-${L.n}" ${ok?'':'aria-disabled="true" tabindex="-1"'}><span class="n">Lesson ${L.n}${ok?'':' · locked'}</span><h3>${esc(L.t)}</h3><span class="mut small jp">${esc(L.s)}</span>${d?'<span class="stamp brush" aria-label="Completed">済</span>':''}</a>`}).join('')
+ +`<div class="lcard locked"><span class="n">Lesson 6 and up</span><h3>Coming in the next update</h3><span class="mut small">Time and numbers, more verbs, first kanji</span></div>`;
+}
+let LQ=null;
+function renderLesson(n){
+ const L=LESSONS.find(l=>l.n===n),box=$('#lsBox');
+ if(!L||!unlocked(n)){box.innerHTML=`<a class="back" href="#lessons">← All lessons</a><h1>Not unlocked yet</h1><p class="mut">Pass the lesson before this one first.</p>`;return}
+ if(!LQ||LQ.n!==n)LQ={n,picks:{},order:L.quiz.map(q=>shuffle([1,2,3,4]))};
+ const ex=e=>`<div class="ex"><button class="say" data-say="${esc(e[0].replace(/[〜＿]/g,''))}" aria-label="Hear it">${SPK}</button><div><div class="j jp">${esc(e[0])}</div><div class="ro">${esc(e[1])}</div><div class="en">${esc(e[2])}</div></div></div>`;
+ box.className='ls'+(S.set.romaji?'':' hide-ro');
+ box.innerHTML=`<a class="back" href="#lessons">← All lessons</a>
+ <p class="mut" style="margin:6px 0 2px;font-weight:600">Lesson ${L.n}${S.done[n]?' · completed':''}</p><h1>${esc(L.t)}</h1>
+ <div class="row" style="margin-bottom:12px"><span class="mut jp">${esc(L.s)}</span><button class="chip" id="roTog" aria-pressed="${S.set.romaji}" style="margin-left:auto">Romaji ${S.set.romaji?'on':'off'}</button></div>
+ ${L.pts.map(p=>`<div class="pt"><h2 style="font-size:22px">${esc(p.h)}</h2><div class="pat jp">${esc(p.p)}</div><p>${esc(p.x)}</p>${p.ex.map(ex).join('')}</div>`).join('')}
+ <div class="pt"><h2 style="font-size:22px">Words in this lesson</h2><table class="v"><tbody>${L.vocab.map(v=>`<tr><td style="width:52px"><button class="say" data-say="${esc(v[0])}" aria-label="Hear ${esc(v[2])}">${SPK}</button></td><td><span class="j jp">${esc(v[0])}</span>${v[1]?`<span class="k jp">${esc(v[1])}</span>`:''}</td><td class="ro mut">${esc(v[2])}</td><td>${esc(v[3])}</td></tr>`).join('')}</tbody></table></div>
+ <div class="pt"><h2 style="font-size:22px">Quiz</h2><div id="quiz"></div></div>`;
+ renderQuiz(L);
+}
+function renderQuiz(L){
+ const p=LQ.picks,all=L.quiz.every((q,i)=>p[i]!=null),score=L.quiz.filter((q,i)=>p[i]===1).length;
+ let h=L.quiz.map((q,i)=>`<div class="q"><p class="jp">${i+1}. ${esc(q[0])}</p><div class="opts">${LQ.order[i].map(o=>{let cl='';if(p[i]!=null){if(o===1)cl='right';else if(p[i]===o)cl='wrong'}return `<button class="opt jp ${cl}" data-q="${i}" data-o="${o}" ${p[i]!=null?'aria-disabled="true"':''}>${esc(q[o])}</button>`}).join('')}</div></div>`).join('');
+ if(all){const pass=score>=4,nx=LESSONS.find(l=>l.n===L.n+1);
+  h+=`<div class="result"><h3 style="margin-top:0">${score} of ${L.quiz.length} right${pass?' · lesson complete':''}</h3><p>${pass?`${L.vocab.length} words from this lesson are now in your reviews${S.set.v?'':' (switch on "Lesson words" in Review to study them)'}.`:'You need 4 of 5 to pass. Have another read through the examples and try again.'}</p>
+  <div class="row">${pass?(nx?`<a class="btn pri" href="#lesson-${nx.n}">Lesson ${nx.n}</a>`:'')+'<a class="btn" href="#review">Review words</a>':''}<button class="btn" data-retry="1">Retake quiz</button></div></div>`}
+ $('#quiz').innerHTML=h;
+}
+$('#lsBox').addEventListener('click',e=>{
+ if(e.target.closest('#roTog')){S.set.romaji=!S.set.romaji;save();renderLesson(LQ.n);return}
+ const L=LESSONS.find(l=>l.n===(LQ&&LQ.n));if(!L)return;
+ if(e.target.closest('[data-retry]')){LQ.picks={};LQ.order=L.quiz.map(q=>shuffle([1,2,3,4]));renderQuiz(L);return}
+ const o=e.target.closest('.opt');if(!o)return;const i=+o.dataset.q;if(LQ.picks[i]!=null)return;LQ.picks[i]=+o.dataset.o;
+ const all=L.quiz.every((q,k)=>LQ.picks[k]!=null),score=L.quiz.filter((q,k)=>LQ.picks[k]===1).length;
+ if(all&&score>=4){S.done[L.n]={score,at:today()};bump();save()}
+ renderQuiz(L);
+});
+
+/* ---------- router ---------- */
+function route(){
+ const h=location.hash.slice(1)||'home',m=h.match(/^lesson-(\d+)$/),v=m?'lesson':(['home','kana','review','lessons'].includes(h)?h:'home');
+ document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+ document.querySelectorAll('nav.tabs a').forEach(a=>{const t=a.getAttribute('href').slice(1);if(t===v||(v==='lesson'&&t==='lessons'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(v==='home')renderHome();else if(v==='kana'){renderKana();requestAnimationFrame(sizeCv)}else if(v==='review')renderReview();else if(v==='lessons')renderLessons();else renderLesson(+m[1]);
+ document.querySelectorAll('.say:empty').forEach(b=>b.innerHTML=SPK);
+ badge();
+}
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+route();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

@@ -79,13 +79,13 @@ const RW=RWORDS.map(([k,en])=>({k,en,r:toRomaji(k)}));
 
 /* ================= state ================= */
 const KEY='nihongo-notebook-v1';
-const fresh=()=>({srs:{},done:{},daily:{},streak:{n:0,last:''},best:0,freeze:0,notes:{},miss:{},badges:{},stats:{total:0,speed:{},match:{},story:{},talk:{}},course:{start:'',off:0,ticks:{},tests:{}},set:{h:true,k:false,v:true,w:false,j:false,per:8,goal:20,romaji:true,furi:true,rate:.85},v:2,updated:0});
+const fresh=()=>({srs:{},done:{},daily:{},streak:{n:0,last:''},best:0,freeze:0,notes:{},miss:{},badges:{},stats:{total:0,speed:{},match:{},story:{},talk:{}},course:{start:'',off:0,ticks:{},tests:{},r:{},traced:{},heard:{},ann:{},fin:{}},set:{h:true,k:false,v:true,w:false,j:false,per:8,goal:20,romaji:true,furi:true,rate:.85},v:2,updated:0});
 function merge(o){const b=fresh();o=o||{};const r=Object.assign(b,o);for(const k of ['set','streak','stats','course'])r[k]=Object.assign(fresh()[k],o[k]||{});for(const k of ['speed','match','story','talk'])r.stats[k]=Object.assign({},(o.stats||{})[k]||{});
  if(!o.v){if(r.set.per===15)r.set.per=8;r.best=Math.max(r.best||0,r.streak.n||0);r.v=2}return r}
 let S=fresh();
 try{const raw=localStorage.getItem(KEY);if(raw)S=merge(JSON.parse(raw))}catch(e){}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-function save(){S.updated=Date.now();checkBadges();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){S.updated=Date.now();checkBadges();try{courseCheck()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 
 /* ================= audio ================= */
 if(window.speechSynthesis){try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}catch(e){}}
@@ -153,7 +153,7 @@ function popup(html){const p=$('#pop');p.innerHTML=`<div class="in">${html}<butt
 
 /* ================= router ================= */
 const ACT={},INPUT={};let CUR={v:'home',arg:null},AFTER=null,TIMERS=[];
-const GROUP={course:'course',home:'home',review:'review',learn:'learn',kana:'learn',lessons:'learn',lesson:'learn',kwords:'learn',kanji:'learn',numbers:'learn',stories:'learn',story:'learn',talks:'learn',talk:'learn',practice:'practice',drill:'practice',listen:'practice',match:'practice',speed:'practice',build:'practice',spell:'practice',verbs:'practice',reading:'practice',more:'more',dict:'more',phrases:'more',progress:'more',setup:'more'};
+const GROUP={test:'course',course:'course',home:'home',review:'review',learn:'learn',kana:'learn',lessons:'learn',lesson:'learn',kwords:'learn',kanji:'learn',numbers:'learn',stories:'learn',story:'learn',talks:'learn',talk:'learn',practice:'practice',drill:'practice',listen:'practice',match:'practice',speed:'practice',build:'practice',spell:'practice',verbs:'practice',reading:'practice',more:'more',dict:'more',phrases:'more',progress:'more',setup:'more'};
 const TABS=['learn','course','home','review','practice'];
 const ARR=d=>`<svg viewBox="0 0 14 20" aria-hidden="true"><path d="${d<0?'M13 1L1 10l12 9z':'M1 1l12 9L1 19z'}" fill="#8fc1ff" stroke="#0f141e" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
 function dock(){const g=GROUP[CUR.v];document.querySelectorAll('.dock .t').forEach(b=>{const on=b.dataset.tab===g;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.querySelectorAll('.arr').forEach(a=>a.remove());if(on){const k=TABS.indexOf(g);b.insertAdjacentHTML('beforeend',`<span class="arr l" data-step="-1" ${k>0?'':'hidden'} aria-hidden="true">${ARR(-1)}</span><span class="arr r" data-step="1" ${k<4?'':'hidden'} aria-hidden="true">${ARR(1)}</span>`)}});const m=$('#moreBtn');if(g==='more')m.setAttribute('aria-current','page');else m.removeAttribute('aria-current')}
@@ -162,13 +162,13 @@ document.querySelector('.dock').addEventListener('click',e=>{const a=e.target.cl
 {let sx=0,sy=0,ok=false;const v=document.getElementById('view');v.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;ok=TABS.includes(CUR.v)&&!(CUR.v==='review'&&Q)&&!e.target.closest('input,textarea,select,canvas,.opts,.wk')},{passive:true});v.addEventListener('touchend',e=>{if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dy)<45)tabStep(dx<0?1:-1)},{passive:true})}
 ;
 function clearTimers(){TIMERS.forEach(clearInterval);TIMERS=[]}
-function route(){clearTimers();CW=null;$('#pop').hidden=true;showEn={};NOTE=null;const h=location.hash.slice(1)||'home',m=h.match(/^(lesson|story|talk)-(\d+)$/);
- CUR=m?{v:m[1],arg:+m[2]}:{v:VIEWS[h]?h:'home',arg:null};render();scrollTo(0,0)}
+function route(){clearTimers();CW=null;$('#pop').hidden=true;showEn={};NOTE=null;const h=location.hash.slice(1)||'home',m=h.match(/^(lesson|story|talk)-(\d+)$/),mt=h.match(/^test-([a-z0-9]+)$/);
+ CUR=m?{v:m[1],arg:+m[2]}:mt?{v:'test',arg:mt[1]}:{v:VIEWS[h]?h:'home',arg:null};render();scrollTo(0,0)}
 function render(){clearTimers();const fn=VIEWS[CUR.v];AFTER=null;$('#view').innerHTML=fn(CUR.arg);
  dock();
  badge();if(AFTER)AFTER()}
 function badge(){const n=dueIds().length,b=$('#dueBadge');b.hidden=!n;b.textContent=n>99?'99+':n;const cb=$('#courseBadge');if(cb&&S.course.start){const [d,t]=weekProg(curWeek());cb.hidden=d>=t;cb.textContent=t-d}}
-document.addEventListener('click',e=>{const pp=$('#pop');if(!pp.hidden&&!e.target.closest('#pop')&&!e.target.closest('[data-act=look]'))pp.hidden=true;const s=e.target.closest('[data-say]');if(s)say(s.dataset.say);const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]){e.preventDefault();ACT[a.dataset.act](a,e)}});
+document.addEventListener('click',e=>{const pp=$('#pop');if(!pp.hidden&&!e.target.closest('#pop')&&!e.target.closest('[data-act=look]'))pp.hidden=true;const s=e.target.closest('[data-say]');if(s){say(s.dataset.say);if(s.dataset.heard){const [ln,ix]=s.dataset.heard.split(':');S.course.heard[ln]=Object.assign({},S.course.heard[ln]||{},{[ix]:1});save()}}const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]){e.preventDefault();ACT[a.dataset.act](a,e)}});
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.input;if(f&&INPUT[f])INPUT[f](e.target)});
 document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.change;if(f&&ACT[f])ACT[f](e.target)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const f=e.target.dataset&&e.target.dataset.enter;if(f&&ACT[f]){e.preventDefault();ACT[f](e.target)}});
@@ -254,7 +254,7 @@ function advance(){if(!Q.queue.length){Q.fin=true;render();return}Q.cur=Q.queue.
 function applyGrade(g){const id=Q.cur,now=Date.now(),d=dayRec();
  if(g===0)S.miss[id]=(S.miss[id]||0)+1;else if(g>=2&&S.miss[id]){S.miss[id]--;if(!S.miss[id])delete S.miss[id]}
  if(Q.mode==='review'){const isNew=!S.srs[id];S.srs[id]=nextState(S.srs[id],g,now);d.r++;if(isNew)d.n++;if(S.srs[id].due-now<20*MIN)Q.queue.splice(Math.min(4,Q.queue.length),0,id)}
- else{d.p=(d.p||0)+1;if(g===0){if(S.srs[id])S.srs[id].due=now;Q.queue.splice(Math.min(3,Q.queue.length),0,id)}}
+ else{d.p=(d.p||0)+1;if(g>0)rec('c_drill',1,'add');if(g===0){if(S.srs[id])S.srs[id].due=now;Q.queue.splice(Math.min(3,Q.queue.length),0,id)}}
  S.stats.total++;Q.done++;if(g>0)Q.right++;bump();prune();save();badge()}
 function cardFace(c){return c.t==='kana'?c.ch:(c.t==='kanji'?c.ch:c.k)}
 function cardHTML(){
@@ -363,9 +363,9 @@ function vKana(){const c=CARDS[kId];AFTER=()=>{setupPad();mountStrokes($('#kguid
 function setupPad(){const cv=$('#cv');if(!cv)return;const cx=cv.getContext('2d');let drawing=false;
  const size=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;const d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cx.setTransform(d,0,0,d,0,0);cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=Math.max(7,r.width/24)};
  const pos=e=>{const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
- cv.onpointerdown=e=>{drawing=true;cv.setPointerCapture(e.pointerId);cx.strokeStyle=getComputedStyle(document.body).color;const [x,y]=pos(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke()};
+ cv.onpointerdown=e=>{drawing=true;S.course.traced[CARDS[kId].ch]=1;cv.setPointerCapture(e.pointerId);cx.strokeStyle=getComputedStyle(document.body).color;const [x,y]=pos(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke()};
  cv.onpointermove=e=>{if(!drawing)return;const [x,y]=pos(e);cx.lineTo(x,y);cx.stroke()};
- cv.onpointerup=cv.onpointercancel=()=>{drawing=false};
+ cv.onpointerup=cv.onpointercancel=()=>{if(drawing)save();drawing=false};
  if(roCv)roCv.disconnect();roCv=new ResizeObserver(size);roCv.observe(cv);size()}
 ACT.kpick=b=>{kId=b.dataset.id;NOTE=null;render();say(CARDS[kId].ch);if(innerWidth<760)$('#pad').scrollIntoView({behavior:'smooth',block:'start'})};
 ACT.kseg=b=>{kScript=b.dataset.s;const c=CARDS[kId];kId=kScript+':'+(kScript==='h'?hira(c.ch):kata(c.ch));render()};
@@ -377,10 +377,10 @@ ACT.kguide=()=>{guideOn=!guideOn;render()};
 let LQ=null;
 function vLessons(){return `<h1>Grammar lessons</h1><p class="mut" style="max-width:62ch">Each lesson teaches a pattern, a handful of words and a short quiz. Score 4 of 5 to stamp it complete, unlock the next one and send its words to your reviews.</p>
  <div class="tiles">${LESSONS.map(L=>{const ok=unlocked(L.n),d=S.done[L.n];return `<a class="tile ${ok?'':'locked'}" href="#lesson-${L.n}" ${ok?'':'aria-disabled="true" tabindex="-1"'} style="padding-right:66px"><span class="mut small" style="font-weight:600">Lesson ${L.n}${ok?'':' · locked'}</span><b>${esc(L.t)}</b><span class="mut jp">${esc(L.s)}</span>${d?'<span class="stamp brush" aria-label="Completed">済</span>':''}</a>`}).join('')}</div>`}
-function vLesson(n){const L=LESSONS.find(l=>l.n===n);
+function vLesson(n){const L=LESSONS.find(l=>l.n===n);if(JUMPQ){JUMPQ=false;AFTER=()=>{const qz=$('#quiz');if(qz)qz.scrollIntoView({block:'start'})}}
  if(!L||!unlocked(n))return `${back('lessons','All lessons')}<h1>Not unlocked yet</h1><p class="mut">Pass the lesson before this one first.</p>`;
  if(!LQ||LQ.n!==n)LQ={n,picks:{},order:L.quiz.map(()=>shuffle([1,2,3,4]))};
- const ex=e=>`<div style="display:flex;gap:12px;align-items:flex-start;margin:12px 0">${sayBtn(e[0].replace(/[〜＿]/g,''))}<div><div class="jp" style="font-size:21px;line-height:1.4">${esc(e[0])}</div>${S.set.romaji?`<div style="color:var(--ind);font-size:15px">${esc(e[1])}</div>`:''}<div class="mut" style="font-size:15px">${esc(e[2])}</div></div></div>`;
+ let exI=0;const ex=e=>`<div style="display:flex;gap:12px;align-items:flex-start;margin:12px 0">${sayBtn(e[0].replace(/[〜＿]/g,'')).replace('<button ',`<button data-heard="${n}:${exI++}" `)}<div><div class="jp" style="font-size:21px;line-height:1.4">${esc(e[0])}</div>${S.set.romaji?`<div style="color:var(--ind);font-size:15px">${esc(e[1])}</div>`:''}<div class="mut" style="font-size:15px">${esc(e[2])}</div></div></div>`;
  return `<div class="narrow">${back('lessons','All lessons')}<p class="mut" style="margin:6px 0 2px;font-weight:600">Lesson ${L.n}${S.done[n]?' · completed':''}</p><h1>${esc(L.t)}</h1>
  <div class="row" style="margin-bottom:12px"><span class="mut jp">${esc(L.s)}</span><button class="chip" data-act="rotog" aria-pressed="${S.set.romaji}" style="margin-left:auto">Romaji ${S.set.romaji?'on':'off'}</button></div>
  ${L.pts.map(p=>`<div style="border-top:1px solid var(--line);padding:20px 0 8px"><h2 style="font-size:22px">${esc(p.h)}</h2><div class="jp" style="display:inline-block;background:var(--card);border-radius:8px;padding:6px 12px;font-size:20px;margin:2px 0 8px">${esc(p.p)}</div><p>${esc(p.x)}</p>${p.ex.map(ex).join('')}</div>`).join('')}
@@ -395,7 +395,7 @@ ACT.rotog=()=>{S.set.romaji=!S.set.romaji;save();render()};
 ACT.qretry=()=>{const L=LESSONS.find(l=>l.n===LQ.n);LQ.picks={};LQ.order=L.quiz.map(()=>shuffle([1,2,3,4]));$('#quiz').innerHTML=quizHTML(L)};
 ACT.qpick=b=>{const L=LESSONS.find(l=>l.n===LQ.n),i=+b.dataset.q;if(LQ.picks[i]!=null)return;LQ.picks[i]=+b.dataset.o;
  const all=L.quiz.every((q,k)=>LQ.picks[k]!=null),score=L.quiz.filter((q,k)=>LQ.picks[k]===1).length;
- if(all&&score>=4&&!S.done[L.n]){S.done[L.n]={score,at:today()};bump();save()}else if(all)save();
+ if(all)rec('quiz_'+L.n,score);if(all&&score>=4&&!S.done[L.n]){S.done[L.n]={score,at:today()};bump();save()}else if(all)save();
  $('#quiz').innerHTML=quizHTML(L)};
 
 /* ================= KATAKANA WORDS ================= */
@@ -440,7 +440,7 @@ function nqNew(kind){let ans,optsN=[];
  if(kind==='num'){const n=pick([Math.ceil(Math.random()*99),Math.ceil(Math.random()*999),Math.ceil(Math.random()*9999)]);ans={q:n.toLocaleString('en-US'),a:numKana(n)};const cand=new Set([n]);for(const d of shuffle([1,10,100,2,20,200,-1,-10,-100])){if(cand.size>=4)break;if(n+d>0)cand.add(n+d)}optsN=[...cand].map(numKana)}
  else{const h=1+Math.floor(Math.random()*12),m=pick([0,5,10,15,20,30,40,45,50,1,3,6,8]);const f=(a,b)=>timeKana(a,b);ans={q:`${h}:${String(m).padStart(2,'0')}`,a:f(h,m)};const cand=new Set([ans.a]);for(const [a,b] of shuffle([[h%12+1,m],[h,(m+10)%60],[(h+2)%12+1,m],[h,(m+30)%60],[(h+5)%12+1,(m+5)%60]])){if(cand.size>=4)break;cand.add(f(a,b))}optsN=[...cand]}
  return {kind,q:ans.q,a:ans.a,opts:shuffle(optsN),pick:null}}
-function vNumbers(){const days=VOCAB.filter(v=>/ようび$/.test(v.k)&&v.n===8);
+function vNumbers(){if(NQSTART){const k=NQSTART;NQSTART=null;NQ={score:0,n:0,kind:k};NQ.q=nqNew(k);AFTER=()=>{const e=$('#nq');if(e)e.scrollIntoView({block:'center'})}}const days=VOCAB.filter(v=>/ようび$/.test(v.k)&&v.n===8);
  const tbl=(arr,from=1,lab=i=>i)=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px">${arr.slice(from).map((k,i)=>`<div class="li" style="border:1px solid var(--line);border-radius:10px;padding:6px 10px;gap:8px">${sayBtn(k)}<div><b>${lab(i+from)}</b><div class="jp small">${k}</div></div></div>`).join('')}</div>`;
  return `<div class="narrow">${back('learn','Learn')}<h1>Numbers, time and dates</h1>
  <h2>Number reader</h2><div class="tip"><label for="numIn" class="mut small">Type any number up to 99,999</label><div class="row" style="margin-top:6px"><input id="numIn" type="number" inputmode="numeric" min="0" max="99999" value="350" data-input="num" style="width:150px"><button class="say" id="numSay" data-say="${numKana(350)}" aria-label="Hear it">${SPK}</button></div><div id="numOut" style="margin-top:8px"><div class="jp" style="font-size:24px">${numKana(350)}</div><div style="color:var(--ind)">${toRomaji(numKana(350))}</div></div></div>
@@ -453,12 +453,12 @@ function vNumbers(){const days=VOCAB.filter(v=>/ようび$/.test(v.k)&&v.n===8);
  <h2>Months</h2>${tbl(MONTHS,1,i=>new Date(2000,i-1,1).toLocaleString('en-US',{month:'long'}))}
  <h2>Days of the month</h2><p class="mut small">The 1st to 10th, the 14th, 20th and 24th are irregular.</p>${tbl(['',...Array.from({length:31},(x,i)=>dateKana(i+1))],1,i=>i+(['th','st','nd','rd'][(i%100>10&&i%100<14)?0:i%10]||'th'))}</div>`}
 function nqHTML(){if(!NQ)return `<p>Read a number or a time and pick the right Japanese.</p><div class="row"><button class="btn pri" data-act="nqgo" data-k="num">Number quiz</button><button class="btn" data-act="nqgo" data-k="time">Time quiz</button></div>`;
- return `<p class="mut small" style="margin:0">Score ${NQ.score} of ${NQ.n}</p><div style="font-size:38px;font-weight:700">${NQ.q.q}</div><div class="opts">${NQ.q.opts.map((o,i)=>{let cl='';if(NQ.q.pick!=null){if(o===NQ.q.a)cl='right';else if(i===NQ.q.pick)cl='wrong'}return `<button class="opt jp ${cl}" data-act="nqpick" data-i="${i}">${o}</button>`}).join('')}</div>${NQ.q.pick!=null?`<div class="row" style="margin-top:10px">${sayBtn(NQ.q.a)}<button class="btn pri" data-act="nqgo" data-k="${NQ.q.kind}">Next</button><button class="btn" data-act="nqstop">Stop</button></div>`:''}`}
+ return `<p class="mut small" style="margin:0">${NQ.kind==='num'?'Number':'Time'} quiz · question ${Math.min(10,NQ.n+(NQ.q.pick==null?1:0))} of 10 · ${NQ.score} right</p><div style="font-size:38px;font-weight:700">${NQ.q.q}</div><div class="opts">${NQ.q.opts.map((o,i)=>{let cl='';if(NQ.q.pick!=null){if(o===NQ.q.a)cl='right';else if(i===NQ.q.pick)cl='wrong'}return `<button class="opt jp ${cl}" data-act="nqpick" data-i="${i}">${o}</button>`}).join('')}</div>${NQ.q.pick!=null?`${NQ.n>=10?`<p><b>Round done: ${NQ.score} of 10</b></p>`:''}<div class="row" style="margin-top:10px">${sayBtn(NQ.q.a)}<button class="btn pri" data-act="nqgo" data-k="${NQ.q.kind}">${NQ.n>=10?'New round':'Next'}</button><button class="btn" data-act="nqstop">Stop</button></div>`:''}`}
 INPUT.num=el=>{const n=Math.max(0,Math.min(99999,+el.value||0)),k=numKana(n);$('#numOut').innerHTML=`<div class="jp" style="font-size:24px">${k}</div><div style="color:var(--ind)">${esc(toRomaji(k))}</div>`;$('#numSay').dataset.say=k};
 ACT.tm=()=>{const k=timeKana(+$('#hSel').value,+$('#mSel').value);$('#tmOut').innerHTML=`<div class="jp" style="font-size:24px">${k}</div><div style="color:var(--ind)">${esc(toRomaji(k.replace(/\s/g,'')))}</div>`;$('#tmSay').dataset.say=k};
-ACT.nqgo=b=>{if(!NQ)NQ={score:0,n:0};NQ.q=nqNew(b.dataset.k);$('#nq').innerHTML=nqHTML()};
+ACT.nqgo=b=>{const k=b.dataset.k;if(!NQ||NQ.kind!==k||NQ.n>=10)NQ={score:0,n:0,kind:k};NQ.q=nqNew(k);$('#nq').innerHTML=nqHTML()};
 ACT.nqstop=()=>{NQ=null;$('#nq').innerHTML=nqHTML()};
-ACT.nqpick=b=>{if(NQ.q.pick!=null)return;const i=+b.dataset.i;NQ.q.pick=i;NQ.n++;if(NQ.q.opts[i]===NQ.q.a)NQ.score++;practiced();say(NQ.q.a);$('#nq').innerHTML=nqHTML()};
+ACT.nqpick=b=>{if(NQ.q.pick!=null)return;const i=+b.dataset.i;NQ.q.pick=i;NQ.n++;if(NQ.q.opts[i]===NQ.q.a)NQ.score++;if(NQ.n>=10)rec(NQ.kind==='num'?'numq':'timeq',NQ.score);practiced();say(NQ.q.a);$('#nq').innerHTML=nqHTML()};
 
 /* ================= DICTIONARY index ================= */
 const DICT=[];
@@ -491,13 +491,13 @@ function vStory(i){const s=STORIES[i];if(!s)return back('stories','Stories');
  return `<div class="narrow">${back('stories','All stories')}<h1 class="jp">${furi(s.t)}</h1><p class="mut">${esc(s.en)}</p>
  <div class="chips"><button class="chip" data-act="furitog" aria-pressed="${S.set.furi}">Readings ${S.set.furi?'on':'off'}</button><button class="chip" data-act="entog" aria-pressed="${!!showEn.all}">English ${showEn.all?'on':'off'}</button></div>
  <div class="${S.set.furi?'':'nofuri'}">${s.lines.map((l,j)=>`<div style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)">${sayBtn(plainOf(l[0]),'Hear this line')}<div><div class="jp" style="font-size:22px;line-height:1.9">${l[0].split(' ').map(ch=>`<span data-act="look" data-k="${esc(kanaOf(ch))}" style="cursor:pointer;border-bottom:1px dotted var(--line)">${furi(ch)}</span>`).join(' ')}</div>${showEn.all||showEn[j]?`<div class="mut">${esc(l[1])}</div>`:`<button class="btn sm" data-act="enline" data-j="${j}" style="margin-top:4px">Translate</button>`}</div></div>`).join('')}</div>
- <div class="row" style="margin-top:18px">${S.stats.story[s.t]?'<span class="chip"><span class="brush" style="color:var(--red)">済</span> Finished</span>':`<button class="btn pri" data-act="storydone" data-i="${i}">I read it all</button>`}${STORIES[i+1]?`<a class="btn" href="#story-${i+1}">Next story</a>`:''}</div></div>`}
+ <div class="row" style="margin-top:18px">${S.stats.story[s.t]?`<span class="chip"><span class="brush" style="color:var(--red)">済</span> Finished</span><button class="btn" data-act="storydone" data-i="${i}">I read it again</button>`:`<button class="btn pri" data-act="storydone" data-i="${i}">I read it all</button>`}${STORIES[i+1]?`<a class="btn" href="#story-${i+1}">Next story</a>`:''}</div></div>`}
 ACT.furitog=()=>{S.set.furi=!S.set.furi;save();render()};
 ACT.entog=()=>{showEn={all:!showEn.all};render()};
 ACT.enline=b=>{showEn[b.dataset.j]=1;render()};
 ACT.look=b=>{const e=lookup(b.dataset.k);say(b.dataset.k.replace(/[：:]/g,''));
  popup(e?`${sayBtn(e.jp)}<div><div class="jp" style="font-size:22px">${esc(e.jp)}${e.kj?` <span class="mut small">${esc(e.kj)}</span>`:''}</div><div style="color:var(--ind);font-size:14px">${esc(e.r)}</div><div>${esc(e.en)}</div></div>`:`<div><div class="jp" style="font-size:22px">${esc(b.dataset.k)}</div><div class="mut">Not in your dictionary yet. Tap Translate to see the whole line.</div></div>`)};
-ACT.storydone=b=>{S.stats.story[STORIES[+b.dataset.i].t]=today();practiced();render()};
+ACT.storydone=b=>{const i=+b.dataset.i;S.stats.story[STORIES[i].t]=today();if(!S.set.furi)rec('storyoff_'+i,1,'set');toast(S.set.furi?'Story finished':'Story finished with readings off');practiced();render()};
 
 /* ================= CONVERSATIONS ================= */
 let TQ=null;
@@ -512,8 +512,8 @@ function vTalk(i){const t=TALKS[i];if(!t)return back('talks','Conversations');
   if(TQ.pick!=null){const o=ch[TQ.pick];h+=`<p class="${o[2]?'ok':'no'}" style="margin-top:10px">${o[2]?'Good choice.':'Not quite.'} <span style="font-weight:400;color:var(--ink)">${esc(o[3])}</span></p>`}}
  else h+=`<div class="empty-st" style="margin-top:18px"><h2>Conversation complete</h2><div class="row center"><button class="btn" data-act="trestart">Play again</button>${TALKS[i+1]?`<a class="btn pri" href="#talk-${i+1}">Next scene</a>`:''}</div></div>`;
  return h+'</div>'}
-ACT.tpick=b=>{const t=TALKS[TQ.i],ch=t.steps[TQ.s][1],k=+b.dataset.k,o=ch[k];TQ.pick=k;practiced();
- if(o[2]){say(o[0]);render();setTimeout(()=>{if(!TQ||TQ.pick!==k)return;TQ.log.push(['me',o[0],o[1]]);TQ.s++;talkRun();if(TQ.s>=t.steps.length){S.stats.talk[t.t]=today();save()}render();const last=TQ.log[TQ.log.length-1];if(last&&last[0]==='a')say(last[1])},1100)}else render()};
+ACT.tpick=b=>{const t=TALKS[TQ.i],ch=t.steps[TQ.s][1],k=+b.dataset.k,o=ch[k];TQ.pick=k;if(!o[2])TQ.wrong=(TQ.wrong||0)+1;practiced();
+ if(o[2]){say(o[0]);render();setTimeout(()=>{if(!TQ||TQ.pick!==k)return;TQ.log.push(['me',o[0],o[1]]);TQ.s++;talkRun();if(TQ.s>=t.steps.length){S.stats.talk[t.t]=today();if(!TQ.wrong)rec('talkclean_'+TQ.i,1,'set');save()}render();const last=TQ.log[TQ.log.length-1];if(last&&last[0]==='a')say(last[1])},1100)}else render()};
 ACT.trestart=()=>{TQ=null;render()};
 
 /* ================= practice pools ================= */
@@ -537,7 +537,7 @@ function vListen(){const h=`<div class="narrow">${back('practice','Practice')}<h
 ACT.lst=b=>{LS={t:b.dataset.t};render()};
 ACT.lsgo=()=>{LS={t:LS.t,n:0,score:0,q:mcq(LS.t)};render();say(LS.q.a.say)};
 ACT.lspick=b=>{const q=LS.q;if(q.pick!=null)return;q.pick=+b.dataset.i;LS.n++;if(q.opts[q.pick]===q.a)LS.score++;practiced();render()};
-ACT.lsnext=()=>{if(LS.n>=10){LS.fin=true;render();return}LS.q=mcq(LS.t);render();say(LS.q.a.say)};
+ACT.lsnext=()=>{if(LS.n>=10){LS.fin=true;rec('listen_'+LS.t,LS.score);save();render();return}LS.q=mcq(LS.t);render();say(LS.q.a.say)};
 
 /* ================= MATCHING ================= */
 let MQ={t:'h'};
@@ -554,15 +554,15 @@ ACT.mtgo=()=>{const p=shuffle(poolOf(MQ.t)),pairs=[];const seenA=new Set(),seenB
 ACT.mtpick=b=>{const s=b.dataset.s,i=+b.dataset.i;MQ.bad=null;if(s==='a')say(MQ.pairs[i].say);
  if(!MQ.sel||MQ.sel[0]===s){MQ.sel=[s,i];render();return}
  if(MQ.sel[1]===i){MQ.done.add(i);practiced()}else{MQ.wrong++;MQ.bad=[s,i]}
- MQ.sel=null;if(MQ.done.size===MQ.pairs.length){MQ.end=Date.now();const t=Math.round((MQ.end-MQ.start)/1000);if(!S.stats.match[MQ.t]||t<S.stats.match[MQ.t])S.stats.match[MQ.t]=t;save()}render()};
+ MQ.sel=null;if(MQ.done.size===MQ.pairs.length){MQ.end=Date.now();const t=Math.round((MQ.end-MQ.start)/1000);if(!S.stats.match[MQ.t]||t<S.stats.match[MQ.t])S.stats.match[MQ.t]=t;rec('match_'+MQ.t,Math.max(1,t),'min');save()}render()};
 
 /* ================= SPEED ROUND ================= */
 let SR={t:'h'};
 function vSpeed(){const h=`<div class="narrow">${back('practice','Practice')}<h1>Speed round</h1><p class="mut">60 seconds. Answer as many as you can. Wrong answers cost nothing but time.</p>${typeChips(SR.t,'srt')}`;
  const best=S.stats.speed[SR.t];
  if(!SR.end)return h+`<div class="empty-st"><p>${best?`Your best: ${best}`:'Ready?'}</p><button class="btn pri" data-act="srgo">Go!</button></div></div>`;
- if(Date.now()>=SR.end){if((S.stats.speed[SR.t]||0)<SR.score){S.stats.speed[SR.t]=SR.score;save()}return h+`<div class="empty-st"><h2>${SR.score} correct</h2><p class="mut">${SR.miss} missed · best ${S.stats.speed[SR.t]}</p><button class="btn pri" data-act="srgo">Again</button></div></div>`}
- TIMERS.push(setInterval(()=>{const left=Math.max(0,Math.ceil((SR.end-Date.now())/1000)),e=$('#srt');if(e)e.textContent=left+'s';if(left<=0){clearTimers();if((S.stats.speed[SR.t]||0)<SR.score)S.stats.speed[SR.t]=SR.score;save();render()}},250));
+ if(Date.now()>=SR.end){if((S.stats.speed[SR.t]||0)<SR.score||(R(curWeek())['speed_'+SR.t]||0)<SR.score){S.stats.speed[SR.t]=Math.max(S.stats.speed[SR.t]||0,SR.score);rec('speed_'+SR.t,SR.score);save()}return h+`<div class="empty-st"><h2>${SR.score} correct</h2><p class="mut">${SR.miss} missed · best ${S.stats.speed[SR.t]}</p><button class="btn pri" data-act="srgo">Again</button></div></div>`}
+ TIMERS.push(setInterval(()=>{const left=Math.max(0,Math.ceil((SR.end-Date.now())/1000)),e=$('#srt');if(e)e.textContent=left+'s';if(left<=0){clearTimers();if((S.stats.speed[SR.t]||0)<SR.score)S.stats.speed[SR.t]=SR.score;rec('speed_'+SR.t,SR.score);save();render()}},250));
  const q=SR.q,big=SR.t==='h'||SR.t==='k'||SR.t==='j';
  return h+`<div class="card"><div class="row" style="justify-content:space-between"><b id="srt">${Math.ceil((SR.end-Date.now())/1000)}s</b><b>${SR.score} ✓</b></div>${big?glyphBox(q.a.jp):`<div class="jp" style="font-size:34px;margin:24px 0">${esc(q.a.jp)}</div>`}<div class="opts two">${q.opts.map((o,i)=>`<button class="opt ${SR.flash===i?'wrong':''}" style="font-size:17px" data-act="srpick" data-i="${i}">${esc(o.en)}</button>`).join('')}</div></div></div>`}
 ACT.srt=b=>{SR={t:b.dataset.t};render()};
@@ -579,7 +579,7 @@ function vBuild(){if(!BQ)BQ=bqNew();const s=BQ.s,ans=BQ.picked.map(k=>BQ.tiles[k
  <div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px 0">${BQ.tiles.map((t,k)=>BQ.picked.includes(k)?'':`<button class="opt jp" style="font-size:19px;min-height:44px;padding:6px 12px" data-act="bqpick" data-k="${k}">${esc(t.t)}</button>`).join('')}</div>
  ${BQ.res==null?`<button class="btn pri" data-act="bqcheck" ${BQ.picked.length===s[1].length?'':'disabled'}>Check</button>`:`<p class="${BQ.res?'ok':'no'}">${BQ.res?'Correct!':'Not quite. The answer is:'}</p><div class="row center">${sayBtn(s[1].join(''))}<span class="jp" style="font-size:20px">${esc(s[1].join(' '))}</span></div><div class="row center" style="margin-top:12px"><button class="btn" data-act="bqreset">Try again</button><button class="btn pri" data-act="bqnext">Next</button></div>`}</div></div>`}
 ACT.bqpick=b=>{BQ.picked.push(+b.dataset.k);render()};ACT.bqun=b=>{if(BQ.res!=null)return;BQ.picked.splice(+b.dataset.j,1);render()};
-ACT.bqcheck=()=>{BQ.res=BQ.picked.map(k=>BQ.tiles[k].t).join('')===BQ.s[1].join('');practiced();if(BQ.res)say(BQ.s[1].join(''));render()};
+ACT.bqcheck=()=>{BQ.res=BQ.picked.map(k=>BQ.tiles[k].t).join('')===BQ.s[1].join('');if(BQ.res)rec('c_build',1,'add');practiced();if(BQ.res)say(BQ.s[1].join(''));render()};
 ACT.bqreset=()=>{BQ.picked=[];BQ.res=null;render()};ACT.bqnext=()=>{BQ=bqNew();render()};
 
 /* ================= SPELL IT ================= */
@@ -597,7 +597,7 @@ function vSpell(){if(!SP)SP=spNew();const w=SP.w;AFTER=()=>{const i=$('#spIn');i
 INPUT.spell=el=>{SP.val=el.value;$('#spPrev').textContent=toKana(el.value)};
 ACT.sptile=b=>{SP.val=(SP.val||'')+b.dataset.c;render()};
 ACT.spdel=()=>{const v=SP.val||'';SP.val=[...v].slice(0,-1).join('');render()};
-ACT.spcheck=()=>{if(SP.res!=null){ACT.spnext();return}SP.res=norm(SP.val||'')===norm(SP.w.k);practiced();say(SP.w.k);render()};
+ACT.spcheck=()=>{if(SP.res!=null){ACT.spnext();return}SP.res=norm(SP.val||'')===norm(SP.w.k);if(SP.res)rec('c_spell',1,'add');practiced();say(SP.w.k);render()};
 ACT.spskip=()=>{SP.res=false;practiced();say(SP.w.k);render()};ACT.spnext=()=>{SP=spNew();render()};
 
 /* ================= VERB FORMS ================= */
@@ -621,10 +621,11 @@ function vVerbs(){const fs=formsOpen();
  const h=`<div class="narrow">${back('practice','Practice')}<h1>Verb forms</h1><p class="mut">Pick the right form of the verb. New forms unlock as you pass lessons 4, 12, 13, 16 and 17.</p>`;
  if(!fs.length)return h+'<div class="empty-st"><p>Pass lesson 4 to unlock this drill.</p><a class="btn pri" href="#lessons">Go to lessons</a></div></div>';
  if(!VQ)VQ={n:0,score:0,q:vqNew()};const q=VQ.q;
- return h+`<p class="small mut">Unlocked: ${fs.map(f=>f[1]).join(' · ')}</p><div class="card"><p class="mut small">Score ${VQ.score} of ${VQ.n}</p><div class="row center">${sayBtn(q.v[0])}<span class="jp" style="font-size:30px">${q.v[0]}</span>${q.v[1]?`<span class="mut jp">${q.v[1]}</span>`:''}</div><p class="mut">${esc(q.v[3])} · ${q.v[2]==='ru'?'る-verb':q.v[2]==='u'?'う-verb':'irregular'}</p><p style="font-size:19px;font-weight:600">→ ${esc(q.f[1])}</p>
+ return h+`<p class="small mut">Unlocked: ${fs.map(f=>f[1]).join(' · ')}</p><div class="card"><p class="mut small">Round of 10 · question ${Math.min(10,VQ.n+(q.pick==null?1:0))} · ${VQ.score} right</p><div class="row center">${sayBtn(q.v[0])}<span class="jp" style="font-size:30px">${q.v[0]}</span>${q.v[1]?`<span class="mut jp">${q.v[1]}</span>`:''}</div><p class="mut">${esc(q.v[3])} · ${q.v[2]==='ru'?'る-verb':q.v[2]==='u'?'う-verb':'irregular'}</p><p style="font-size:19px;font-weight:600">→ ${esc(q.f[1])}</p>
  <div class="opts two">${q.opts.map((o,i)=>{let cl='';if(q.pick!=null){if(o===q.a)cl='right';else if(i===q.pick)cl='wrong'}return `<button class="opt jp ${cl}" data-act="vqpick" data-i="${i}">${o}</button>`}).join('')}</div>
- ${q.pick!=null?`<div class="row center" style="margin-top:12px">${sayBtn(q.a)}<button class="btn pri" data-act="vqnext" id="mainBtn">Next</button></div>`:''}</div></div>`}
-ACT.vqpick=b=>{const q=VQ.q;if(q.pick!=null)return;q.pick=+b.dataset.i;VQ.n++;if(q.opts[q.pick]===q.a)VQ.score++;practiced();say(q.a);render()};
+ ${q.pick!=null?(VQ.n>=10?`<div class="tip" style="margin-top:12px"><b>Round done: ${VQ.score} of 10</b></div><div class="row center">${sayBtn(q.a)}<button class="btn pri" data-act="vqround" id="mainBtn">New round</button></div>`:`<div class="row center" style="margin-top:12px">${sayBtn(q.a)}<button class="btn pri" data-act="vqnext" id="mainBtn">Next</button></div>`):''}</div></div>`}
+ACT.vqpick=b=>{const q=VQ.q;if(q.pick!=null)return;q.pick=+b.dataset.i;VQ.n++;if(q.opts[q.pick]===q.a){VQ.score++;rec('c_verbs',1,'add')}if(VQ.n>=10)rec('verbs',VQ.score);practiced();say(q.a);render()};
+ACT.vqround=()=>{VQ=null;render()};
 ACT.vqnext=()=>{VQ.q=vqNew();render()};
 
 /* ================= WORD READING ================= */
@@ -635,7 +636,7 @@ function vReading(){const list=readable(),all=RW.length+KW.length;
  if(!list.length)return h+'<div class="empty-st"><p>Start some hiragana in Review first. After the first two rows you’ll already be able to read words like あい and いえ.</p><a class="btn pri" href="#review">Go to Review</a></div></div>';
  const w=list[RD.i%list.length];
  return h+`<div class="card">${glyphBox(w.k)}${RD.show?`<div class="ans">${esc(w.r)}</div><div class="mean">${esc(w.en)}</div><div class="row center">${sayBtn(w.k)}<button class="btn pri" data-act="rdnext" id="mainBtn">Next word</button></div>`:`<div class="row center"><button class="btn pri" data-act="rdshow" id="mainBtn">Check</button><button class="btn" data-act="rdnext">Skip</button></div>`}</div></div>`}
-ACT.rdshow=()=>{RD.show=true;practiced();const l=readable();say(l[RD.i%l.length].k);render()};
+ACT.rdshow=()=>{RD.show=true;rec('c_reading',1,'add');practiced();const l=readable();say(l[RD.i%l.length].k);render()};
 ACT.rdnext=()=>{RD={i:Math.floor(Math.random()*1e6),show:false};render()};
 
 /* ================= PROGRESS ================= */
@@ -674,51 +675,155 @@ ACT.reset=()=>{if(!resetArm){resetArm=true;render();setTimeout(()=>{resetArm=fal
 
 /* ================= COURSE PLAN ================= */
 function monday(d){const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return dstr(x)}
-function curWeek(){if(!S.course.start){S.course.start=monday(new Date());save()}return Math.max(1,Math.min(36,Math.floor((dayNum(today())-dayNum(S.course.start))/7)+1+(S.course.off||0)))}
-function chk(c){const [k,a,b]=c.split(':');
- switch(k){case 'rows':{const rs=b.split('+');return KANA.filter(x=>x.s===a&&rs.includes(x.row)).every(x=>S.srs[x.id])}
-  case 'lesson':return !!S.done[+a];case 'story':return !!S.stats.story[STORIES[+a].t];case 'talk':return !!S.stats.talk[TALKS[+a].t];
-  case 'deck':return !!S.set[a];case 'speed':return (S.stats.speed[a]||0)>=+b;case 'matchany':return !!S.stats.match[a];
-  case 'notes':return Object.keys(S.notes).filter(id=>id.startsWith(a+':')).length>=+b;
-  case 'kanji':return KJ.filter(k=>learned(k.id)).length>=+a;case 'kanjiseen':return KJ.filter(k=>S.srs[k.id]).length>=+a}return false}
-const ticks=w=>S.course.ticks[w]||{};
-const taskDone=(w,i,t)=>t[1]?chk(t[1]):!!ticks(w)[i];
-const quizDone=w=>{const q=COURSE[w-1].quiz;return q?(q[1]?chk(q[1]):!!ticks(w).q):false};
-const testDone=k=>{const t=S.course.tests[k]||{};return COURSE_TESTS[k].items.every((x,i)=>t[i])};
-function weekProg(w){const W=COURSE[w-1];let n=W.tasks.length,d=W.tasks.filter((t,i)=>taskDone(w,i,t)).length;if(W.quiz){n++;if(quizDone(w))d++}if(W.test){n++;if(testDone(W.test))d++}return [d,n]}
-function termGrade(T,cw){if(cw<T.from)return null;const last=Math.min(cw-1,T.to);if(last<T.from)return {pending:true};const weeks=last-T.from+1,off=S.course.off||0,base=dayNum(S.course.start);
+function curWeek(){if(!S.course.start){S.course.start=monday(new Date());try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}return Math.max(1,Math.min(36,Math.floor((dayNum(today())-dayNum(S.course.start))/7)+1+(S.course.off||0)))}
+const R=w=>S.course.r[w]||(S.course.r[w]={});
+function rec(k,v,mode){const r=R(curWeek());if(mode==='add')r[k]=(r[k]||0)+v;else if(mode==='set')r[k]=v;else if(mode==='min')r[k]=r[k]?Math.min(r[k],v):v;else r[k]=Math.max(r[k]||0,v)}
+const rowsOf=(s,rs)=>{const L=rs.split('+');return KANA.filter(x=>x.s===s&&L.includes(x.row))};
+const exCount=n=>{const L=LESSONS.find(l=>l.n===n);return L?L.pts.reduce((a,p)=>a+p.ex.length,0):0};
+const range=s=>s.split('-').map(Number);
+function info(code,w){const p=code.split(':'),k=p[0],r=S.course.r[w]||{};
+ switch(k){
+ case 'rows':{const xs=rowsOf(p[1],p[2]),n=xs.filter(x=>S.srs[x.id]).length;return {done:n===xs.length,prog:`${n} of ${xs.length} started`}}
+ case 'trace':{const xs=rowsOf(p[1],p[2]),n=xs.filter(x=>S.course.traced[x.ch]).length;return {done:n===xs.length,prog:`${n} of ${xs.length} traced`}}
+ case 'lesson':return {done:!!S.done[+p[1]],prog:S.done[+p[1]]?'Passed':'Not passed yet'};
+ case 'quiz':{const [a,b]=range(p[1]),m=+p[2];let n=0;for(let i=a;i<=b;i++)if((r['quiz_'+i]||0)>=m)n++;const t=b-a+1;return {done:n===t,prog:t>1?`${n} of ${t} quizzes this week`:(r['quiz_'+a]!=null?`best ${r['quiz_'+a]} of 5 this week`:'Not taken this week')}}
+ case 'heard':{const n=+p[1],t=exCount(n),h=Object.keys(S.course.heard[n]||{}).length;return {done:h>=t,prog:`${Math.min(h,t)} of ${t} heard`}}
+ case 'story':{const d=!!S.stats.story[STORIES[+p[1]].t];return {done:d,prog:d?'Finished':''}}
+ case 'talk':{const d=!!S.stats.talk[TALKS[+p[1]].t];return {done:d,prog:d?'Finished':''}}
+ case 'storyoff':{const [a,b]=range(p[1]);let n=0;for(let i=a;i<=b;i++)if(r['storyoff_'+i])n++;return {done:n===b-a+1,prog:`${n} of ${b-a+1} read this week`}}
+ case 'talkclean':return {done:!!r['talkclean_'+p[1]],prog:r['talkclean_'+p[1]]?'Perfect run':''};
+ case 'talkall':{const n=TALKS.filter(t=>S.stats.talk[t.t]).length;return {done:n===TALKS.length,prog:`${n} of ${TALKS.length} finished`}}
+ case 'deck':return {done:!!S.set[p[1]],prog:S.set[p[1]]?'Switched on':'Tap to switch on'};
+ case 'listen':{const b=r['listen_'+p[1]];return {done:(b||0)>=+p[2],prog:b!=null?`best ${b} of 10 this week`:'10-question round'}}
+ case 'verbs':case 'numq':case 'timeq':{const b=r[k];return {done:(b||0)>=+p[1],prog:b!=null?`best ${b} of 10 this week`:'10-question round'}}
+ case 'speed':{const b=r['speed_'+p[1]];return {done:(b||0)>=+p[2],prog:b!=null?`best ${b} this week`:'60-second round'}}
+ case 'match':return {done:!!r['match_'+p[1]],prog:r['match_'+p[1]]?`best ${r['match_'+p[1]]}s this week`:''};
+ case 'count':{const n=r['c_'+p[1]]||0;return {done:n>=+p[2],prog:`${Math.min(n,+p[2])} of ${p[2]} this week`}}
+ case 'notes':{const n=Object.keys(S.notes).filter(id=>id.startsWith(p[1]+':')).length;return {done:n>=+p[2],prog:`${Math.min(n,+p[2])} of ${p[2]} written`}}
+ case 'kanji':{const n=KJ.filter(x=>learned(x.id)).length;return {done:n>=+p[1],prog:`${Math.min(n,+p[1])} of ${p[1]} learned`}}
+ case 'kanjiseen':{const n=KJ.filter(x=>S.srs[x.id]).length;return {done:n>=+p[1],prog:`${n} of ${p[1]} started`}}
+ case 'test':{const t=S.course.tests[p[1]];return {done:!!(t&&t.passed),prog:t&&t.best!=null?`best ${t.best}%`:'In-app test'}}}
+ return {done:false,prog:''}}
+const testDone=k=>!!(S.course.tests[k]&&S.course.tests[k].passed);
+function items(w){const W=COURSE[w-1],out=W.tasks.map((t,i)=>({key:'t'+i,text:t[0],code:t[1]}));if(W.quiz)out.push({key:'q',text:W.quiz[0],code:W.quiz[1],quiz:1});if(W.test)out.push({key:'x',text:COURSE_TESTS[W.test].name,code:'test:'+W.test,test:1});
+ return out.map(it=>{if(it.code==='manual'){const d=!!(S.course.ticks[w]||{})[it.key];return Object.assign(it,{done:d,prog:d?'Ticked':'Tick it when you’ve done it',manual:1})}return Object.assign(it,info(it.code,w))})}
+function weekProg(w){const its=items(w);return [its.filter(x=>x.done).length,its.length]}
+function courseCheck(){if(!S.course.start)return;const w=curWeek(),ann=S.course.ann[w]||(S.course.ann[w]={});let first=null;
+ for(const it of items(w))if(it.done&&!ann[it.key]){ann[it.key]=1;first=first||it}
+ const [d,n]=weekProg(w);
+ if(d===n&&!S.course.fin[w]){S.course.fin[w]=today();setTimeout(()=>celebrate(w),400)}else if(first)setTimeout(()=>toast(`Course ✓ ${first.text}`),300)}
+function celebrate(w){if($('#cele'))return;const nx=w<36;
+ document.body.insertAdjacentHTML('beforeend',`<div id="cele" style="position:fixed;inset:0;z-index:30;background:rgb(0 0 0/.45);display:grid;place-items:center;padding:20px"><div style="background:var(--bg);border-radius:18px;padding:28px 22px;max-width:380px;text-align:center;box-shadow:0 20px 60px rgb(0 0 0/.3)"><div class="seal brush" style="width:72px;height:72px;font-size:40px;margin:0 auto 14px;border-radius:14px">済</div><h2>Week ${w} complete!</h2><p class="mut">${esc(COURSE[w-1].t)}: every task done.${nx?' The next week starts on Monday, or you can start it now.':' You finished Japanese 1. おめでとう!'}</p><div class="row center">${nx&&w===curWeek()?`<button class="btn pri" data-act="celenext">Start week ${w+1} now</button>`:''}<button class="btn" data-act="celeclose">Keep practising</button></div></div></div>`)}
+ACT.celeclose=()=>{const c=$('#cele');if(c)c.remove()};
+ACT.celenext=()=>{ACT.celeclose();S.course.off=(S.course.off||0)+1;save();CW=null;if(location.hash==='#course')render();else location.hash='#course'};
+let JUMPQ=false,NQSTART=null;
+function launch(code){const p=code.split(':'),k=p[0],cw=curWeek(),r=R(cw),go=h=>{if(location.hash===h)render();else location.hash=h};
+ switch(k){
+ case 'rows':return go('#review');
+ case 'trace':{const xs=rowsOf(p[1],p[2]),x=xs.find(x=>!S.course.traced[x.ch])||xs[0];kScript=p[1];kId=x.id;return go('#kana')}
+ case 'lesson':case 'heard':LQ=null;return go('#lesson-'+p[1]);
+ case 'quiz':{const [a,b]=range(p[1]);let n=a;for(let x=a;x<=b;x++)if((r['quiz_'+x]||0)<+p[2]){n=x;break}LQ=null;JUMPQ=true;return go('#lesson-'+n)}
+ case 'story':return go('#story-'+p[1]);
+ case 'storyoff':{const [a,b]=range(p[1]);let n=a;for(let x=a;x<=b;x++)if(!r['storyoff_'+x]){n=x;break}S.set.furi=false;save();return go('#story-'+n)}
+ case 'talk':case 'talkclean':TQ=null;return go('#talk-'+p[1]);
+ case 'talkall':{const n=Math.max(0,TALKS.findIndex(t=>!S.stats.talk[t.t]));TQ=null;return go('#talk-'+n)}
+ case 'deck':S.set[p[1]]=true;save();toast('Switched on in Review');return render();
+ case 'listen':LS={t:p[1]};return go('#listen');
+ case 'verbs':VQ=null;return go('#verbs');
+ case 'numq':case 'timeq':NQ=null;NQSTART=k==='numq'?'num':'time';return go('#numbers');
+ case 'speed':SR={t:p[1]};return go('#speed');
+ case 'match':MQ={t:p[1]};return go('#match');
+ case 'count':if(p[1]==='verbs')VQ=null;return go('#'+({reading:'reading',build:'build',spell:'spell',drill:'drill',verbs:'verbs'})[p[1]]);
+ case 'notes':return go('#kanji');
+ case 'kanji':case 'kanjiseen':S.set.j=true;save();return go('#review');
+ case 'test':TS=null;return go('#test-'+p[1])}}
+function termGrade(T,cw){if(cw<T.from)return null;const last=Math.min(cw-1,T.to);if(last<T.from)return {pending:true};const off=S.course.off||0,base=dayNum(S.course.start),weeks=last-T.from+1;
  const d0=base+(T.from-1-off)*7,d1=base+(last-off)*7-1;let days=0;for(const [k,v] of Object.entries(S.daily)){const n=dayNum(k);if(n>=d0&&n<=d1&&((v.r||0)+(v.p||0))>0)days++}
- const hw=Math.min(1,days/Math.max(1,weeks*6));let qn=0,qd=0,tn=0,td=0,ex=0,exDone=false;
- for(let w=T.from;w<=last;w++){const W=COURSE[w-1];if(W.quiz){qn++;if(quizDone(w))qd++}if(W.test){const X=COURSE_TESTS[W.test];if(X.exam){ex=1;exDone=testDone(W.test)}else{tn++;if(testDone(W.test))td++}}}
+ const hw=Math.min(1,days/Math.max(1,weeks*6));let qn=0,qd=0,tn=0,td=0,ex=0,exDone=false,tasks=0,tdone=0;
+ for(let w=T.from;w<=last;w++){for(const it of items(w)){if(it.test){const X=COURSE_TESTS[COURSE[w-1].test];if(X.exam){ex=1;exDone=it.done}else{tn++;if(it.done)td++}}else if(it.quiz){qn++;if(it.done)qd++}else{tasks++;if(it.done)tdone++}}}
  const parts=[hw*30,qn?qd/qn*20:0,tn?td/tn*20:0,exDone?30:0],max=30+(qn?20:0)+(tn?20:0)+(ex?30:0),score=Math.round(parts.reduce((a,b)=>a+b,0)/max*100);
  return {hw:Math.round(hw*30),q:`${qd}/${qn}`,t:`${td}/${tn}`,ex:ex?(exDone?'Passed':'Not yet'):'Week '+T.to,score,grade:score>=90?'A':score>=80?'B':score>=70?'C':score>=60?'D':'F',final:cw>T.to}}
 let CW=null;
-const ckBox=(on,act,attrs,auto)=>`<button class="ck ${on?'on':''}" ${auto?'disabled title="Ticks itself when you do it in the app"':`data-act="${act}" ${attrs}`} aria-pressed="${on}" aria-label="${on?'Done':'Not done'}">${on?'✓':''}</button>`;
-function vCourse(){const cw=curWeek(),w=CW||cw,W=COURSE[w-1],term=TERMS.find(t=>w>=t.from&&w<=t.to),[d,n]=weekProg(w);
- const row=(t,i)=>{const on=taskDone(w,i,t);return `<div class="li">${ckBox(on,'ctick',`data-w="${w}" data-i="${i}"`,!!t[1])}<div style="flex:1"><div>${esc(t[0])}</div>${t[1]?'<div class="mut" style="font-size:12px">Ticks itself</div>':''}</div>${t[2]?`<a class="btn sm" href="${t[2]}">Go</a>`:''}</div>`};
- let h=`<style>.ck{width:30px;height:30px;flex:none;border:2px solid var(--line);border-radius:8px;background:none;color:#fff;font-weight:700;display:grid;place-items:center;padding:0}.ck.on{background:var(--ok);border-color:var(--ok)}.ck:disabled{cursor:default}
+const partsText=T=>T.parts.map(([k,a,n])=>`${n} ${SECTION_NAMES[k].toLowerCase()}`).join(' · ');
+function vCourse(){const cw=curWeek(),w=CW||cw,W=COURSE[w-1],term=TERMS.find(t=>w>=t.from&&w<=t.to),its=items(w),d=its.filter(x=>x.done).length,n=its.length;
+ const row=it=>`<button class="mi ${it.done?'done':''}" data-act="mission" data-w="${w}" data-k="${it.key}"><span class="ck ${it.done?'on':''}">${it.done?'✓':''}</span><span class="tx"><span>${esc(it.text)}</span>${it.prog?`<small>${esc(it.prog)}</small>`:''}</span><span class="go">${it.manual?(it.done?'Undo':'Tick'):(it.done?'Again ›':'Start ›')}</span></button>`;
+ let h=`<style>.ck{width:30px;height:30px;flex:none;border:2px solid var(--line);border-radius:8px;color:#fff;font-weight:700;display:grid;place-items:center}.ck.on{background:var(--ok);border-color:var(--ok)}
+ .mi{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;min-height:60px}.mi .tx{flex:1;display:flex;flex-direction:column}.mi small{color:var(--mut);font-size:13px}.mi .go{font-weight:700;color:var(--red);font-size:14px;white-space:nowrap}.mi.done .go{color:var(--mut)}.mi.done .tx>span{color:var(--mut)}
  .wk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 14px}.wk button{border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;font-size:13px;font-weight:600;padding:4px}.wk button.cur{border-color:var(--red);color:var(--red)}.wk button.sel{box-shadow:inset 0 0 0 2px var(--ind)}.wk button.full{background:var(--oksoft)}
- @media(max-width:600px){.rc thead{display:none}.rc tr{display:grid;grid-template-columns:1fr 1fr;padding:8px 0;border-bottom:1px solid var(--line)}.rc td{border:0;padding:2px 0}.rc td::before{content:attr(data-l)' ';color:var(--mut);font-size:12px}}</style>
+ @media(max-width:600px){.rc thead{display:none}.rc tr{display:grid;grid-template-columns:1fr 1fr;padding:8px 0;border-bottom:1px solid var(--line)}.rc td{border:0;padding:2px 0!important}.rc td::before{content:attr(data-l)' ';color:var(--mut);font-size:12px}}</style>
  <div class="narrow"><p class="mut" style="margin:4px 0 0;font-weight:600">Japanese 1 · Term ${term.n}: ${esc(term.name)}</p><h1>Week ${w} of 36${w===cw?'':' <span class="mut" style="font-size:.5em">(you’re on week '+cw+')</span>'}</h1>
  <div class="bar"><i style="width:${((cw-1)/36*100).toFixed(1)}%"></i></div>
- <div class="card" style="text-align:left"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(W.t)}</h2><span class="${d===n?'ok':'mut'}">${d} of ${n} done</span></div>
- <h3 style="margin-top:14px">This week</h3><div class="list">${W.tasks.map(row).join('')}</div>`;
- if(W.quiz){const q=W.quiz,on=quizDone(w);h+=`<h3>Friday quiz</h3><div class="list"><div class="li">${ckBox(on,'cquiz',`data-w="${w}"`,!!q[1])}<div style="flex:1">${esc(q[0])}${q[1]?'<div class="mut" style="font-size:12px">Ticks itself</div>':'<div class="mut" style="font-size:12px">Tick it when you hit the mark</div>'}</div>${q[2]?`<a class="btn sm" href="${q[2]}">Go</a>`:''}</div></div>`}
- if(W.test){const T=COURSE_TESTS[W.test],t=S.course.tests[W.test]||{},ok=testDone(W.test);
-  h+=`<div class="tip" style="margin-top:18px;position:relative"><h3 style="margin-top:0;padding-right:56px">${T.name}${T.exam?' · exam':''}</h3><p class="small mut">Pass mark 80%. Do each part in the app, then tick it if you hit the mark. Missed one? Drill your trouble cards and retake it next Saturday.</p><div class="list">${T.items.map((x,i)=>`<div class="li">${ckBox(!!t[i],'ctest',`data-k="${W.test}" data-i="${i}"`,false)}<div style="flex:1">${esc(x[0])}</div><b class="small" style="white-space:nowrap">${esc(x[1])}</b></div>`).join('')}</div>${ok?'<span class="stamp brush" style="top:16px" aria-label="Passed">済</span>':''}</div>`}
+ <div class="card" style="text-align:left"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(W.t)}</h2><span class="${d===n?'ok':'mut'}">${d===n?'Week complete ✓':`${d} of ${n} done`}</span></div>
+ <p class="small mut" style="margin:6px 0 0">Tap a task to jump straight into it. It ticks itself when you hit the target.</p>
+ <h3 style="margin-top:12px">This week</h3><div>${its.filter(x=>!x.quiz&&!x.test).map(row).join('')}</div>`;
+ const q=its.find(x=>x.quiz);if(q)h+=`<h3>Friday quiz</h3><div>${row(q)}</div>`;
+ const x=its.find(x=>x.test);if(x){const T=COURSE_TESTS[W.test],st=S.course.tests[W.test];
+  h+=`<div class="tip" style="margin-top:18px;position:relative"><h3 style="margin-top:0;padding-right:56px">${T.name}${T.exam?' · term exam':''}</h3><p class="small" style="margin:4px 0">${T.parts.reduce((a,p)=>a+p[2],0)} questions: ${esc(partsText(T))}.</p><p class="small mut">Graded by the app. Pass mark ${T.pass}%. Retake as often as you need; new questions each time.</p>${st&&st.best!=null?`<p class="small"><b>Best: ${st.best}%</b>${st.last!=null?` · last ${st.last}%`:''}</p>`:''}<button class="btn ${x.done?'':'pri'}" data-act="mission" data-w="${w}" data-k="x">${st&&st.best!=null?'Retake test':'Start test'}</button>${x.done?'<span class="stamp brush" style="top:16px" aria-label="Passed">済</span>':''}</div>`}
  h+=`</div><div class="row" style="margin-top:14px;justify-content:space-between">${w>1?`<button class="btn sm" data-act="cview" data-w="${w-1}">← Week ${w-1}</button>`:'<span></span>'}${w!==cw?`<button class="btn sm" data-act="cview" data-w="${cw}">Back to this week</button>`:''}${w<36?`<button class="btn sm" data-act="cview" data-w="${w+1}">Week ${w+1} →</button>`:''}</div>`;
- if(w===cw)h+=`<div class="row" style="margin-top:10px"><button class="btn sm" data-act="cshift" data-d="-1" ${cw>1?'':'disabled'}>Repeat a week</button><button class="btn sm" data-act="cshift" data-d="1" ${cw<36?'':'disabled'}>Move on to week ${Math.min(36,cw+1)} early</button></div><p class="small mut">Weeks move on by themselves every Monday. Too fast? Repeat a week. Already know it? Move on early.</p>`;
- h+=`<h2 style="margin-top:28px">Report card</h2><p class="small mut">Homework (days you studied, 6 a week) 30 · Friday quizzes 20 · unit tests 20 · term exam 30.</p><table class="rc" style="width:100%;border-collapse:collapse"><thead><tr>${['Term','Homework','Quizzes','Unit tests','Exam','Grade'].map(x=>`<th style="text-align:left;padding:6px;border-bottom:1px solid var(--line);font-size:14px">${x}</th>`).join('')}</tr></thead><tbody>${TERMS.map(T=>{const g=termGrade(T,cw);return `<tr><td data-l="Term" style="padding:6px"><b>Term ${T.n}</b></td>${g&&g.pending?`<td data-l="" style="padding:6px" colspan="5" class="mut">First grade after week ${T.from} ends</td>`:g?`<td data-l="Homework" style="padding:6px">${g.hw}/30</td><td data-l="Quizzes" style="padding:6px">${g.q}</td><td data-l="Unit tests" style="padding:6px">${g.t}</td><td data-l="Exam" style="padding:6px">${g.ex}</td><td data-l="Grade" style="padding:6px"><b>${g.grade}</b> <span class="mut small">${g.score}%${g.final?'':' so far'}</span></td>`:`<td data-l="" style="padding:6px" colspan="5" class="mut">Starts week ${T.from}</td>`}</tr>`}).join('')}</tbody></table>
+ if(w===cw)h+=`<div class="row" style="margin-top:10px"><button class="btn sm" data-act="cshift" data-d="-1" ${cw>1?'':'disabled'}>Repeat a week</button><button class="btn sm" data-act="cshift" data-d="1" ${cw<36?'':'disabled'}>Move on to week ${Math.min(36,cw+1)} early</button></div><p class="small mut">A new week starts every Monday. Finish a week early and you can start the next one right away.</p>`;
+ h+=`<h2 style="margin-top:28px">Report card</h2><p class="small mut">Homework (days you studied, 6 a week) 30 · Friday quizzes 20 · unit tests 20 · term exam 30. Grades count finished weeks.</p><table class="rc" style="width:100%;border-collapse:collapse"><thead><tr>${['Term','Homework','Quizzes','Unit tests','Exam','Grade'].map(x=>`<th style="text-align:left;padding:6px;border-bottom:1px solid var(--line);font-size:14px">${x}</th>`).join('')}</tr></thead><tbody>${TERMS.map(T=>{const g=termGrade(T,cw);return `<tr><td data-l="Term" style="padding:6px"><b>Term ${T.n}</b></td>${g&&g.pending?`<td data-l="" style="padding:6px" colspan="5" class="mut">First grade after week ${T.from} ends</td>`:g?`<td data-l="Homework" style="padding:6px">${g.hw}/30</td><td data-l="Quizzes" style="padding:6px">${g.q}</td><td data-l="Unit tests" style="padding:6px">${g.t}</td><td data-l="Exam" style="padding:6px">${g.ex}</td><td data-l="Grade" style="padding:6px"><b>${g.grade}</b> <span class="mut small">${g.score}%${g.final?'':' so far'}</span></td>`:`<td data-l="" style="padding:6px" colspan="5" class="mut">Starts week ${T.from}</td>`}</tr>`}).join('')}</tbody></table>
  <h2 style="margin-top:28px">All 36 weeks</h2>${TERMS.map(T=>`<h3>Term ${T.n} · ${esc(T.name)}</h3><div class="wk">${Array.from({length:12},(x,i)=>{const k=T.from+i,[a,b]=weekProg(k);return `<button class="${k===cw?'cur':''} ${k===w?'sel':''} ${a===b?'full':''}" data-act="cview" data-w="${k}" title="${esc(COURSE[k-1].t)}">W${k}${COURSE[k-1].test?' ★':''}</button>`}).join('')}</div>`).join('')}<p class="small mut">★ = a test week. Green = everything done.</p></div>`;
  return h}
-ACT.ctick=b=>{const w=+b.dataset.w;S.course.ticks[w]=Object.assign({},ticks(w),{[b.dataset.i]:!ticks(w)[b.dataset.i]});save();render()};
-ACT.cquiz=b=>{const w=+b.dataset.w;S.course.ticks[w]=Object.assign({},ticks(w),{q:!ticks(w).q});save();render()};
-ACT.ctest=b=>{const k=b.dataset.k,t=S.course.tests[k]=Object.assign({},S.course.tests[k]||{});t[b.dataset.i]=!t[b.dataset.i];save();render()};
+ACT.mission=b=>{const w=+b.dataset.w,it=items(w).find(x=>x.key===b.dataset.k);if(!it)return;
+ if(it.manual){const t=S.course.ticks[w]=Object.assign({},S.course.ticks[w]||{});t[it.key]=!t[it.key];save();render();return}launch(it.code)};
 ACT.cview=b=>{CW=+b.dataset.w;render();scrollTo(0,0)};
 ACT.cshift=b=>{S.course.off=(S.course.off||0)+ +b.dataset.d;CW=null;save();render()};
 
+/* ================= IN-APP TESTS ================= */
+let TS=null;
+const many=(pool,n)=>{if(!pool.length)return [];let out=[];while(out.length<n)out=out.concat(shuffle(pool));return out.slice(0,n)};
+const distinctOpts=(ans,pool,f)=>{const seen=new Set([f(ans)]),o=[ans];for(const x of shuffle(pool)){if(o.length>=4)break;const v=f(x);if(!seen.has(v)){seen.add(v);o.push(x)}}return shuffle(o)};
+const inR=(n,a)=>n>=a[0]&&n<=a[1];
+function genSection(kind,arg,n){
+ switch(kind){
+ case 'kana':{const pool=KANA.filter(k=>arg.includes(k.s));return many(pool,n).map(c=>({type:'type',big:c.ch,label:'Type the romaji',ans:c.r,alts:ALT[c.r]||[],plain:c.ch}))}
+ case 'listen':{if(arg==='j'){const pool=KJ.filter(k=>S.srs[k.id]).length>=6?KJ.filter(k=>S.srs[k.id]):KJ.slice(0,20);return many(pool,n).map(k=>{const o=distinctOpts(k,pool,x=>x.ex);return {type:'mc',label:'Which word did you hear?',say:k.exr,opts:o.map(x=>x.ex),ans:k.ex,plain:'(audio) '+k.exr,two:1}})}
+  const pool=arg==='w'?(()=>{let w=[...doneVocab(),...KW.filter(v=>S.srs[v.id])];if(w.length<8)w=VOCAB.slice(0,40);return w.map(v=>({jp:v.k}))})():KANA.filter(k=>k.s===arg&&k.g!=='yoon').map(k=>({jp:k.ch}));
+  return many(pool,n).map(a=>{const o=distinctOpts(a,pool,x=>x.jp);return {type:'mc',label:'What did you hear?',say:a.jp,opts:o.map(x=>x.jp),ans:a.jp,plain:'(audio) '+a.jp,two:1}})}
+ case 'vocab':case 'kwords':{const pool=kind==='kwords'?KW:VOCAB.filter(v=>inR(v.n,arg));return many(pool,n).map(v=>{const o=distinctOpts(v,pool,x=>x.en);return {type:'mc',big:v.k,small:v.kj,label:'What does it mean?',opts:o.map(x=>x.en),ans:v.en,plain:v.k}})}
+ case 'grammar':{const pool=[];LESSONS.filter(L=>inR(L.n,arg)).forEach(L=>L.quiz.forEach(q=>pool.push(q)));return many(pool,n).map(q=>({type:'mc',text:q[0],opts:shuffle(q.slice(1)),ans:q[1],plain:q[0]}))}
+ case 'build':{let pool=SENTS.filter(s=>inR(s[0],arg));if(!pool.length)pool=SENTS.filter(s=>s[0]<=arg[1]);return many(pool,n).map(s=>({type:'build',text:s[2],label:'Put the pieces in order',tiles:shuffle(s[1].slice()),ans:s[1].join(''),show:s[1].join(' '),plain:s[2]}))}
+ case 'verbs':{const fs=FORMS.filter(f=>f[2]>=arg[0]&&f[2]<=arg[1]);return Array.from({length:n},()=>{const f=pick(fs),v=pick(VERBS),a=conj(v,f[0]),wrong=new Set();for(const g of shuffle(FORMS))if(g[0]!==f[0]){const x=conj(v,g[0]);if(x!==a)wrong.add(x)}const mist=({te:[stemI(v)+'て',v[0]+'て'],ta:[stemI(v)+'た',v[0]+'た'],nai:[stemI(v)+'ない',v[0]+'ない'],masu:[v[0]+'ます'],tai:[v[0]+'たい']})[f[0]]||[];const o=[...new Set([...mist.filter(x=>x!==a),...shuffle([...wrong])])].slice(0,3);return {type:'mc',big:v[0],small:v[3],label:'→ '+f[1],opts:shuffle([a,...o]),ans:a,plain:`${v[0]} → ${f[1]}`,two:1}})}
+ case 'num':return Array.from({length:n},(x,i)=>{const q=nqNew(i%2?'time':'num');return {type:'mc',big:q.q,label:'How do you read it?',opts:q.opts,ans:q.a,plain:q.q}});
+ case 'kanji':case 'kanjiread':{const seen=KJ.filter(k=>S.srs[k.id]),pool=seen.length>=Math.max(8,n)?seen:KJ.slice(0,Math.max(30,seen.length));
+  return many(pool,n).map(k=>{if(kind==='kanji'){const o=distinctOpts(k,pool,x=>x.en);return {type:'mc',big:k.ch,label:'What does it mean?',opts:o.map(x=>x.en),ans:k.en,plain:k.ch}}const o=distinctOpts(k,pool,x=>x.exr);return {type:'mc',big:k.ex,label:'How is it read?',opts:o.map(x=>x.exr),ans:k.exr,plain:k.ex,two:1}})}
+ case 'story':{const pool=[];STORIES.forEach((s,i)=>{if(inR(i,arg))s.lines.forEach(l=>pool.push(l))});return many(pool,n).map(l=>{const o=distinctOpts(l,pool,x=>x[1]);return {type:'mc',html:furi(l[0]),label:'What does this line mean?',opts:o.map(x=>x[1]),ans:l[1],plain:plainOf(l[0])}})}}
+ return []}
+function startTest(key){const T=COURSE_TESTS[key],qs=[];for(const [k,a,n] of T.parts)genSection(k,a,n).forEach(q=>{q.sec=k;qs.push(q)});TS={key,qs,i:0,ans:[],picked:[],done:false}}
+function finishTest(){const T=COURSE_TESTS[TS.key];let right=0;const by={};TS.qs.forEach((q,i)=>{const ok=!!(TS.ans[i]&&TS.ans[i].ok);by[q.sec]=by[q.sec]||[0,0];by[q.sec][1]++;if(ok){by[q.sec][0]++;right++}});
+ const pct=Math.round(right/TS.qs.length*100);Object.assign(TS,{done:true,pct,by,right});const prev=S.course.tests[TS.key]||{};
+ S.course.tests[TS.key]={best:Math.max(prev.best||0,pct),last:pct,passed:!!prev.passed||pct>=T.pass,at:today()};
+ const d=dayRec();d.p=(d.p||0)+TS.qs.length;S.stats.total+=TS.qs.length;bump();save()}
+function answer(given){const q=TS.qs[TS.i];let ok;if(q.type==='type'){const v=String(given).trim().toLowerCase().replace(/\s+/g,'');ok=v===q.ans||q.alts.includes(v)}else ok=given===q.ans;
+ TS.ans[TS.i]={given,ok};TS.i++;TS.picked=[];if(TS.i>=TS.qs.length)finishTest();render();const nq=TS.qs[TS.i];if(!TS.done&&nq&&nq.say)setTimeout(()=>say(nq.say),250)}
+function vTest(key){const T=COURSE_TESTS[key];if(!T)return back('course','Course');
+ const head=`<div class="narrow"><a class="back" href="#course">← Course</a>`;
+ if(!TS||TS.key!==key)return head+`<h1>${T.name}</h1><p>${T.parts.reduce((a,p)=>a+p[2],0)} questions in ${T.parts.length} sections. Pass mark ${T.pass}%.</p><div class="list">${T.parts.map(([k,a,n])=>`<div class="li"><span>${SECTION_NAMES[k]}</span><b style="margin-left:auto">${n}</b></div>`).join('')}</div><div class="tip" style="margin-top:14px">Like a real test: no hints and no right-or-wrong until the end. Turn your sound on for listening. Answers are graded by the app, and you’ll see every mistake afterwards.</div>${S.course.tests[key]&&S.course.tests[key].best!=null?`<p><b>Best so far: ${S.course.tests[key].best}%</b></p>`:''}<button class="btn pri" data-act="tstart" data-k="${key}">Start test</button></div>`;
+ if(TS.done){const pass=TS.pct>=T.pass;
+  return head+`<div class="card"><div class="seal brush" style="width:72px;height:72px;font-size:40px;margin:0 auto 12px;border-radius:14px;background:${pass?'var(--red)':'var(--mut)'}">${pass?'済':'再'}</div><h1>${TS.pct}%</h1><p class="${pass?'ok':'no'}" style="font-size:18px">${pass?`Passed! (pass mark ${T.pass}%)`:`Not yet: you need ${T.pass}%. Review the mistakes below and try again.`}</p><p class="mut">${TS.right} of ${TS.qs.length} right</p></div>
+  <h2 style="margin-top:22px">By section</h2><div class="list">${Object.entries(TS.by).map(([k,[a,b]])=>`<div class="li"><span>${SECTION_NAMES[k]}</span><b style="margin-left:auto" class="${a/b>=T.pass/100?'ok':'no'}">${a} / ${b}</b></div>`).join('')}</div>
+  ${TS.right<TS.qs.length?`<h2 style="margin-top:22px">Your mistakes</h2><div class="list">${TS.qs.map((q,i)=>TS.ans[i]&&TS.ans[i].ok?'':`<div class="li" style="display:block"><div class="jp"><b>${esc(q.plain)}</b>${q.label&&q.type!=='type'?` <span class="mut small">${esc(q.label)}</span>`:''}</div><div class="small no">You: ${esc((TS.ans[i]||{}).given||'(blank)')}</div><div class="small ok">Answer: ${esc(q.show||q.ans)}</div></div>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:18px"><button class="btn pri" data-act="tstart" data-k="${key}">${pass?'Take it again':'Retake'}</button><a class="btn" href="#course">Back to course</a></div></div>`}
+ const q=TS.qs[TS.i],N=TS.qs.length;
+ AFTER=()=>{const a=$('#tin');if(a)a.focus({preventScroll:true})};
+ let h=head+`<div class="row" style="justify-content:space-between"><b>${T.name}</b><span class="mut">${TS.i+1} of ${N} · ${SECTION_NAMES[q.sec]}</span></div><div class="bar"><i style="width:${(TS.i/N*100).toFixed(1)}%"></i></div><div class="card">`;
+ if(q.say)h+=`<button class="btn pri" data-say="${esc(q.say)}" style="min-width:180px">${SPK} Play sound</button>`;
+ if(q.big)h+=glyphBox(q.big)+(q.small?`<p class="mut jp" style="margin-top:-6px">${esc(q.small)}</p>`:'');
+ if(q.html)h+=`<div class="jp" style="font-size:22px;line-height:1.9;margin:8px 0">${q.html}</div>`;
+ if(q.text)h+=`<p class="jp" style="font-size:19px;font-weight:600">${esc(q.text)}</p>`;
+ if(q.label)h+=`<p class="mut">${esc(q.label)}</p>`;
+ if(q.type==='mc')h+=`<div class="opts ${q.two?'two':''}">${q.opts.map((o,i)=>`<button class="opt jp" data-act="tans" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
+ else if(q.type==='type')h+=`<input id="tin" class="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" data-enter="ttype"><div class="row center"><button class="btn pri" data-act="ttype">Next</button></div>`;
+ else{const used=TS.picked;h+=`<div style="min-height:58px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:8px 0">${used.map((k,j)=>`<button class="opt jp" style="font-size:19px;min-height:44px;padding:6px 12px" data-act="tun" data-j="${j}">${esc(q.tiles[k])}</button>`).join('')}</div><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:14px 0">${q.tiles.map((t,k)=>used.includes(k)?'':`<button class="opt jp" style="font-size:19px;min-height:44px;padding:6px 12px" data-act="tpk" data-k="${k}">${esc(t)}</button>`).join('')}</div><button class="btn pri" data-act="tbuild" ${used.length===q.tiles.length?'':'disabled'}>Next</button>`}
+ return h+`</div><p class="small mut" style="margin-top:12px">Leaving this screen keeps your place until you close the app.</p></div>`}
+ACT.tstart=b=>{startTest(b.dataset.k);render();scrollTo(0,0);const q=TS.qs[0];if(q&&q.say)setTimeout(()=>say(q.say),250)};
+ACT.tans=b=>{const q=TS.qs[TS.i];answer(q.opts[+b.dataset.i])};
+ACT.ttype=()=>answer(($('#tin')||{}).value||'');
+ACT.tpk=b=>{TS.picked.push(+b.dataset.k);render()};ACT.tun=b=>{TS.picked.splice(+b.dataset.j,1);render()};
+ACT.tbuild=()=>{const q=TS.qs[TS.i];answer(TS.picked.map(k=>q.tiles[k]).join(''))};
+
 /* ================= boot ================= */
-const VIEWS={course:vCourse,home:vHome,review:vReview,learn:vLearn,practice:vPractice,more:vMore,kana:vKana,lessons:vLessons,lesson:vLesson,kwords:vKwords,kanji:vKanji,numbers:vNumbers,stories:vStories,story:vStory,talks:vTalks,talk:vTalk,drill:vDrill,listen:vListen,match:vMatch,speed:vSpeed,build:vBuild,spell:vSpell,verbs:vVerbs,reading:vReading,dict:vDict,phrases:vPhrases,progress:vProgress,setup:vSetup};
+const VIEWS={test:vTest,course:vCourse,home:vHome,review:vReview,learn:vLearn,practice:vPractice,more:vMore,kana:vKana,lessons:vLessons,lesson:vLesson,kwords:vKwords,kanji:vKanji,numbers:vNumbers,stories:vStories,story:vStory,talks:vTalks,talk:vTalk,drill:vDrill,listen:vListen,match:vMatch,speed:vSpeed,build:vBuild,spell:vSpell,verbs:vVerbs,reading:vReading,dict:vDict,phrases:vPhrases,progress:vProgress,setup:vSetup};
 S.badges=S.badges||{};{const quiet=badgeList();for(const b of quiet)if(b[3]&&!S.badges[b[0]])S.badges[b[0]]=today()}
 addEventListener('hashchange',route);route();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

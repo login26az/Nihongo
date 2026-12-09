@@ -143,8 +143,8 @@ function checkBadges(){for(const [id,name,,got] of badgeList())if(got&&!S.badges
 
 /* ================= toast + popup ================= */
 document.body.insertAdjacentHTML('beforeend',`<style>
-#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:20;transition:transform .3s;max-width:90vw}
-#toast.on{transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:20;transition:transform .3s,opacity .3s,visibility .3s;max-width:90vw;pointer-events:none}
+#toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 #pop{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--bg);border-top:2px solid var(--red);padding:16px max(5vw,16px) calc(16px + env(safe-area-inset-bottom));box-shadow:0 -10px 30px rgb(0 0 0/.15)}
 #pop .in{max-width:700px;margin:0 auto;display:flex;gap:14px;align-items:center}
 </style><div id="toast" role="status"></div><div id="pop" hidden></div>`);
@@ -153,14 +153,21 @@ function popup(html){const p=$('#pop');p.innerHTML=`<div class="in">${html}<butt
 
 /* ================= router ================= */
 const ACT={},INPUT={};let CUR={v:'home',arg:null},AFTER=null,TIMERS=[];
-const GROUP={course:'learn',home:'home',review:'review',learn:'learn',kana:'learn',lessons:'learn',lesson:'learn',kwords:'learn',kanji:'learn',numbers:'learn',stories:'learn',story:'learn',talks:'learn',talk:'learn',practice:'practice',drill:'practice',listen:'practice',match:'practice',speed:'practice',build:'practice',spell:'practice',verbs:'practice',reading:'practice',more:'more',dict:'more',phrases:'more',progress:'more',setup:'more'};
+const GROUP={course:'course',home:'home',review:'review',learn:'learn',kana:'learn',lessons:'learn',lesson:'learn',kwords:'learn',kanji:'learn',numbers:'learn',stories:'learn',story:'learn',talks:'learn',talk:'learn',practice:'practice',drill:'practice',listen:'practice',match:'practice',speed:'practice',build:'practice',spell:'practice',verbs:'practice',reading:'practice',more:'more',dict:'more',phrases:'more',progress:'more',setup:'more'};
+const TABS=['learn','course','home','review','practice'];
+const ARR=d=>`<svg viewBox="0 0 14 20" aria-hidden="true"><path d="${d<0?'M13 1L1 10l12 9z':'M1 1l12 9L1 19z'}" fill="#8fc1ff" stroke="#0f141e" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+function dock(){const g=GROUP[CUR.v];document.querySelectorAll('.dock .t').forEach(b=>{const on=b.dataset.tab===g;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.querySelectorAll('.arr').forEach(a=>a.remove());if(on){const k=TABS.indexOf(g);b.insertAdjacentHTML('beforeend',`<span class="arr l" data-step="-1" ${k>0?'':'hidden'} aria-hidden="true">${ARR(-1)}</span><span class="arr r" data-step="1" ${k<4?'':'hidden'} aria-hidden="true">${ARR(1)}</span>`)}});const m=$('#moreBtn');if(g==='more')m.setAttribute('aria-current','page');else m.removeAttribute('aria-current')}
+function tabStep(d){const k=TABS.indexOf(GROUP[CUR.v]);if(k<0)return;const n=TABS[k+d];if(n)location.hash='#'+n}
+document.querySelector('.dock').addEventListener('click',e=>{const a=e.target.closest('.arr');if(a){e.stopPropagation();tabStep(+a.dataset.step);return}const t=e.target.closest('.t');if(t){if(location.hash==='#'+t.dataset.tab)scrollTo({top:0,behavior:'smooth'});else location.hash='#'+t.dataset.tab}});
+{let sx=0,sy=0,ok=false;const v=document.getElementById('view');v.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;ok=TABS.includes(CUR.v)&&!(CUR.v==='review'&&Q)&&!e.target.closest('input,textarea,select,canvas,.opts,.wk')},{passive:true});v.addEventListener('touchend',e=>{if(!ok)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>70&&Math.abs(dy)<45)tabStep(dx<0?1:-1)},{passive:true})}
+;
 function clearTimers(){TIMERS.forEach(clearInterval);TIMERS=[]}
 function route(){clearTimers();CW=null;$('#pop').hidden=true;showEn={};NOTE=null;const h=location.hash.slice(1)||'home',m=h.match(/^(lesson|story|talk)-(\d+)$/);
  CUR=m?{v:m[1],arg:+m[2]}:{v:VIEWS[h]?h:'home',arg:null};render();scrollTo(0,0)}
 function render(){clearTimers();const fn=VIEWS[CUR.v];AFTER=null;$('#view').innerHTML=fn(CUR.arg);
- document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.getAttribute('href').slice(1)===GROUP[CUR.v])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ dock();
  badge();if(AFTER)AFTER()}
-function badge(){const n=dueIds().length,b=$('#dueBadge');b.hidden=!n;b.textContent=n}
+function badge(){const n=dueIds().length,b=$('#dueBadge');b.hidden=!n;b.textContent=n>99?'99+':n;const cb=$('#courseBadge');if(cb&&S.course.start){const [d,t]=weekProg(curWeek());cb.hidden=d>=t;cb.textContent=t-d}}
 document.addEventListener('click',e=>{const pp=$('#pop');if(!pp.hidden&&!e.target.closest('#pop')&&!e.target.closest('[data-act=look]'))pp.hidden=true;const s=e.target.closest('[data-say]');if(s)say(s.dataset.say);const a=e.target.closest('[data-act]');if(a&&ACT[a.dataset.act]){e.preventDefault();ACT[a.dataset.act](a,e)}});
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.input;if(f&&INPUT[f])INPUT[f](e.target)});
 document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.change;if(f&&ACT[f])ACT[f](e.target)});
@@ -666,7 +673,7 @@ function vCourse(){const cw=curWeek(),w=CW||cw,W=COURSE[w-1],term=TERMS.find(t=>
  let h=`<style>.ck{width:30px;height:30px;flex:none;border:2px solid var(--line);border-radius:8px;background:none;color:#fff;font-weight:700;display:grid;place-items:center;padding:0}.ck.on{background:var(--ok);border-color:var(--ok)}.ck:disabled{cursor:default}
  .wk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 14px}.wk button{border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;font-size:13px;font-weight:600;padding:4px}.wk button.cur{border-color:var(--red);color:var(--red)}.wk button.sel{box-shadow:inset 0 0 0 2px var(--ind)}.wk button.full{background:var(--oksoft)}
  @media(max-width:600px){.rc thead{display:none}.rc tr{display:grid;grid-template-columns:1fr 1fr;padding:8px 0;border-bottom:1px solid var(--line)}.rc td{border:0;padding:2px 0}.rc td::before{content:attr(data-l)' ';color:var(--mut);font-size:12px}}</style>
- <div class="narrow">${back('learn','Learn')}<p class="mut" style="margin:4px 0 0;font-weight:600">Japanese 1 · Term ${term.n}: ${esc(term.name)}</p><h1>Week ${w} of 36${w===cw?'':' <span class="mut" style="font-size:.5em">(you’re on week '+cw+')</span>'}</h1>
+ <div class="narrow"><p class="mut" style="margin:4px 0 0;font-weight:600">Japanese 1 · Term ${term.n}: ${esc(term.name)}</p><h1>Week ${w} of 36${w===cw?'':' <span class="mut" style="font-size:.5em">(you’re on week '+cw+')</span>'}</h1>
  <div class="bar"><i style="width:${((cw-1)/36*100).toFixed(1)}%"></i></div>
  <div class="card" style="text-align:left"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(W.t)}</h2><span class="${d===n?'ok':'mut'}">${d} of ${n} done</span></div>
  <h3 style="margin-top:14px">This week</h3><div class="list">${W.tasks.map(row).join('')}</div>`;

@@ -307,11 +307,37 @@ ACT.typo=()=>{Q.ok=true;Q.typo=true;Q.pending=2;render()};
 ACT.reveal=()=>{Q.phase='show';render();const c=CARDS[Q.cur];say(c.t==='kanji'?c.exr:c.k)};
 ACT.grade=b=>{applyGrade(+b.dataset.g);advance()};
 
+
+/* ================= stroke order (KanjiVG data, CC BY-SA 3.0) ================= */
+const SVGC={},PAL=['#d23a2a','#2f6fd6','#2e9a63','#8b5bd6','#e08a1c','#0f8f9a','#c2418f','#6b7a1f'];
+async function strokeData(ch){if(SVGC[ch])return SVGC[ch];const cp=ch.codePointAt(0).toString(16).padStart(5,'0');
+ const r=await fetch(`https://cdn.jsdelivr.net/gh/KanjiVG/kanjivg@master/kanji/${cp}.svg`);if(!r.ok)throw new Error('no data');
+ const doc=new DOMParser().parseFromString(await r.text(),'image/svg+xml');
+ const paths=[...doc.querySelectorAll('path')].map(p=>({id:p.getAttribute('id')||'',d:p.getAttribute('d')})).filter(p=>/-s\d+$/.test(p.id)).sort((a,b)=>+a.id.split('-s').pop()-+b.id.split('-s').pop()).map(p=>p.d);
+ const nums=[...doc.querySelectorAll('text')].map(t=>{const m=(t.getAttribute('transform')||'').match(/matrix\(1 0 0 1 ([\d.]+) ([\d.]+)\)/);return m?[+m[1],+m[2]]:null});
+ return SVGC[ch]={paths,nums}}
+const SAFE_D=/^[MmCcSsLlHhVvZzQqTtAa0-9.,\s-]+$/;
+async function mountStrokes(el,txt){const chars=[...txt];
+ try{const data=await Promise.all(chars.map(strokeData));if(!el.isConnected)return;
+  let g='';data.forEach((d,ci)=>{const ps=d.paths.filter(p=>SAFE_D.test(p));g+=`<g transform="translate(${ci*109} 0)">`+ps.map(p=>`<path class="sb" d="${p}"/>`).join('')+ps.map(p=>`<path class="sa" d="${p}"/>`).join('')+`<g class="mk"></g>`+ps.map((p,i)=>d.nums[i]?`<text class="sn" x="${d.nums[i][0]}" y="${d.nums[i][1]}" fill="${PAL[i%PAL.length]}">${i+1}</text>`:'').join('')+'</g>'});
+  el.innerHTML=`<svg viewBox="0 0 ${109*chars.length} 109" preserveAspectRatio="xMidYMid meet" aria-label="Stroke order">${g}</svg>`;
+  el.querySelectorAll('svg>g').forEach(G=>{const mk=G.querySelector('.mk');let h='';G.querySelectorAll('path.sb').forEach((p,i)=>{const L=p.getTotalLength(),a=p.getPointAtLength(0),b=p.getPointAtLength(Math.min(9,L)),c=PAL[i%PAL.length],ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+   h+=`<circle cx="${a.x.toFixed(1)}" cy="${a.y.toFixed(1)}" r="2.8" fill="${c}"/><path d="M-3.2,-3.2L3.2,0L-3.2,3.2z" fill="${c}" transform="translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${ang.toFixed(0)})"/>`});mk.innerHTML=h});
+  el.classList.add('has')}catch(e){if(el.isConnected){el.classList.remove('has');const n=el.querySelector('.nofetch');if(n)n.hidden=false}}}
+function playStrokes(el){const ps=[...el.querySelectorAll('path.sa')];if(!ps.length)return;ps.forEach(p=>{const L=p.getTotalLength();p.style.transition='none';p.style.strokeDasharray=L;p.style.strokeDashoffset=L;p.style.opacity=1});el.getBoundingClientRect();let t=0;
+ ps.forEach(p=>{const L=p.getTotalLength(),dur=Math.max(350,L*10);setTimeout(()=>{p.style.transition=`stroke-dashoffset ${dur}ms linear`;p.style.strokeDashoffset=0},t);t+=dur+180})}
+const strokeCSS=`<style>.guide.has{font-size:0!important;opacity:1!important}.guide.has svg{width:100%;height:100%;display:block}.guide .fb{opacity:.17}.guide.has .fb{display:none}
+.guide .sb{fill:none;stroke:var(--ink);stroke-opacity:.16;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.guide.strong .sb{stroke-opacity:.85;stroke-width:4}
+.guide .sa{fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:0}.guide .sn{font:700 8px Inter,sans-serif}.guide.off{opacity:0!important}
+.credit{font-size:12px;color:var(--mut)}.credit a{color:inherit}</style>`;
+const CREDIT='<p class="credit">Stroke order data: <a href="https://kanjivg.tagaini.net">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0. Loads once with internet, then works offline.</p>';
+ACT.play=b=>{const el=document.getElementById(b.dataset.el);if(el)playStrokes(el)};
+
 /* ================= KANA CHART ================= */
 let kScript='h',kId='h:あ',guideOn=true,roCv=null;
 function cellHTML(c){if(!c)return '<div class="kc empty"></div>';const ch=kScript==='h'?c.h:kata(c.h),id=kScript+':'+ch;
  return `<button class="kc jp ${cardStat(id)}" data-act="kpick" data-id="${id}" aria-pressed="${id===kId}"><span class="g">${ch}</span><span class="r">${c.r}</span></button>`}
-function vKana(){const c=CARDS[kId];AFTER=setupPad;
+function vKana(){const c=CARDS[kId];AFTER=()=>{setupPad();mountStrokes($('#kguide'),c.ch)};
  return `<style>.kgrid{display:grid;grid-template-columns:minmax(0,350px) minmax(0,1fr);gap:clamp(20px,4vw,44px);align-items:start}.pad{position:sticky;top:76px}
  .pad canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}.guide{position:absolute;inset:0;display:grid;place-items:center;font-size:68cqw;line-height:1;opacity:.17;pointer-events:none;white-space:nowrap}.guide.off{opacity:0}
  .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px}.seg button{border:0;background:none;border-radius:999px;padding:8px 16px;min-height:38px;font-weight:600}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -319,10 +345,10 @@ function vKana(){const c=CARDS[kId];AFTER=setupPad;
  .kc{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 2px 6px;text-align:center;min-height:62px;position:relative}.kc .g{display:block;font-size:27px;line-height:1.15}.kc .r{font-size:13px;color:var(--mut)}
  .kc[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}.kc.seen::after,.kc.learned::after{content:"";position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ind)}.kc.learned::after{background:var(--ok)}.kc.empty{visibility:hidden}
  .tip .w{display:flex;gap:10px;align-items:center;margin-top:8px}@media(max-width:760px){.kgrid{grid-template-columns:1fr}.pad{position:static;max-width:400px}}</style>
- <div class="kgrid"><div class="pad" id="pad"><div class="sq"><div class="guide brush ${guideOn?'':'off'}" style="${c.ch.length>1?'font-size:44cqw':''}">${c.ch}</div><canvas id="cv" aria-label="Tracing pad: draw over the faint character"></canvas></div>
+ ${strokeCSS}<div class="kgrid"><div class="pad" id="pad"><div class="sq"><div class="guide brush ${guideOn?'':'off'}" id="kguide" style="${c.ch.length>1?'font-size:44cqw':''}"><span class="fb">${c.ch}</span></div><canvas id="cv" aria-label="Tracing pad: draw over the faint character"></canvas></div>
  <div style="display:flex;align-items:baseline;gap:12px;margin:12px 0 2px"><span style="font-size:34px;font-weight:700">${c.r}</span><span class="mut">${c.s==='h'?'hiragana':'katakana'} · ${({basic:'basic',daku:'voiced',yoon:'combination'})[c.g]}</span></div>
  ${noteBox(kId,kanaMnem(c))}
- <div class="row"><button class="btn" data-act="kstep" data-d="-1" aria-label="Previous character">←</button><button class="btn" data-say="${c.ch}">${SPK} Hear it</button><button class="btn" data-act="kclear">Clear</button><button class="btn" data-act="kguide">${guideOn?'Hide guide':'Show guide'}</button><button class="btn" data-act="kstep" data-d="1" aria-label="Next character">→</button></div></div>
+ <div class="row"><button class="btn" data-act="kstep" data-d="-1" aria-label="Previous character">←</button><button class="btn" data-say="${c.ch}">${SPK} Hear it</button><button class="btn" data-act="play" data-el="kguide">▶ Stroke order</button><button class="btn" data-act="kclear">Clear</button><button class="btn" data-act="kguide">${guideOn?'Hide guide':'Show guide'}</button><button class="btn" data-act="kstep" data-d="1" aria-label="Next character">→</button></div><p class="small mut" style="margin:10px 0 0">Numbers show the order; the colored dot and arrow show where each stroke starts and which way it goes.</p>${CREDIT}</div>
  <div><div class="row" style="justify-content:space-between"><h2 style="margin:0">Kana chart</h2><div class="seg"><button data-act="kseg" data-s="h" aria-pressed="${kScript==='h'}">Hiragana</button><button data-act="kseg" data-s="k" aria-pressed="${kScript==='k'}">Katakana</button></div></div>
  <p class="mut">Tap a character to hear it and trace it. Blue dot: in your reviews. Green: learned. Say each one out loud as you trace it.</p>
  <h3>Basic sounds</h3><div class="ktab c5">${BASIC.flat().map(cellHTML).join('')}</div>
@@ -379,15 +405,15 @@ function vKwords(){return `<div class="narrow">${back('learn','Learn')}<h1>Katak
 
 /* ================= KANJI ================= */
 let kjSel='j:一';
-function vKanji(){const c=CARDS[kjSel];
+function vKanji(){const c=CARDS[kjSel];AFTER=()=>mountStrokes($('#kjguide'),c.ch);
  return `<style>.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}.jc{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 2px;text-align:center;min-height:64px;position:relative}.jc .g{display:block;font-size:28px;line-height:1.2}.jc .r{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
  .jc[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}.jc.seen::after,.jc.learned::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--ind)}.jc.learned::after{background:var(--ok)}
  .kj{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,44px);align-items:start}.kjd{position:sticky;top:76px}@media(max-width:760px){.kj{grid-template-columns:1fr}.kjd{position:static}.kjd .sq{max-width:260px}}</style>
  ${back('learn','Learn')}<h1>Kanji</h1><p class="mut" style="max-width:62ch">Kanji are built from smaller pictures. Learn the story, and the shape follows. Most have an on reading (from Chinese, used in compound words) and a kun reading (native Japanese, used on its own).</p>
  <div class="chips"><button class="chip" data-act="deck" data-k="j" aria-pressed="${!!S.set.j}">${S.set.j?'In your reviews':'Add kanji to my reviews'}</button></div>
- <div class="kj"><div class="kjd" id="kjd"><div class="sq"><div class="big brush">${c.ch}</div></div><h2 style="margin-top:14px">${esc(c.en)}</h2>
+ ${strokeCSS}<div class="kj"><div class="kjd" id="kjd"><div class="sq"><div class="guide big brush strong" id="kjguide" style="opacity:1"><span>${c.ch}</span></div></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="play" data-el="kjguide">▶ Stroke order</button></div><h2 style="margin-top:14px">${esc(c.en)}</h2>
  <p class="small"><b>On:</b> <span class="jp">${esc(c.on)}</span> · <b>Kun:</b> <span class="jp">${esc(c.kun)}</span></p>
- <div class="row">${sayBtn(c.exr)}<span class="jp" style="font-size:20px">${esc(c.ex)}</span><span class="mut">${esc(c.exr)} · ${esc(c.exm)}</span></div>${noteBox(c.id,c.story)}</div>
+ <div class="row">${sayBtn(c.exr)}<span class="jp" style="font-size:20px">${esc(c.ex)}</span><span class="mut">${esc(c.exr)} · ${esc(c.exm)}</span></div>${noteBox(c.id,c.story)}${CREDIT}</div>
  <div class="jgrid">${KJ.map(k=>`<button class="jc ${cardStat(k.id)}" data-act="kjpick" data-id="${k.id}" aria-pressed="${k.id===kjSel}"><span class="g brush">${k.ch}</span><span class="r">${esc(k.en)}</span></button>`).join('')}</div></div>`}
 ACT.kjpick=b=>{kjSel=b.dataset.id;NOTE=null;render();if(innerWidth<760)$('#kjd').scrollIntoView({behavior:'smooth',block:'start'})};
 

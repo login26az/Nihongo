@@ -79,7 +79,7 @@ const RW=RWORDS.map(([k,en])=>({k,en,r:toRomaji(k)}));
 
 /* ================= state ================= */
 const KEY='nihongo-notebook-v1';
-const fresh=()=>({srs:{},done:{},daily:{},streak:{n:0,last:''},best:0,freeze:0,notes:{},miss:{},badges:{},stats:{total:0,speed:{},match:{},story:{},talk:{}},course:{start:'',off:0,ticks:{},tests:{},r:{},traced:{},heard:{},ann:{},fin:{}},set:{h:true,k:false,v:true,w:false,j:false,per:8,goal:20,romaji:true,furi:true,rate:.85},v:2,updated:0});
+const fresh=()=>({srs:{},done:{},daily:{},streak:{n:0,last:''},best:0,freeze:0,notes:{},first:{},miss:{},badges:{},stats:{total:0,speed:{},match:{},story:{},talk:{}},course:{start:'',off:0,ticks:{},tests:{},r:{},traced:{},heard:{},ann:{},fin:{}},set:{h:true,k:false,v:true,w:false,j:false,per:8,goal:20,romaji:true,furi:true,rate:.85},v:2,updated:0});
 function merge(o){const b=fresh();o=o||{};const r=Object.assign(b,o);for(const k of ['set','streak','stats','course'])r[k]=Object.assign(fresh()[k],o[k]||{});for(const k of ['speed','match','story','talk'])r.stats[k]=Object.assign({},(o.stats||{})[k]||{});
  if(!o.v){if(r.set.per===15)r.set.per=8;r.best=Math.max(r.best||0,r.streak.n||0);r.v=2}return r}
 let S=fresh();
@@ -153,7 +153,7 @@ function popup(html){const p=$('#pop');p.innerHTML=`<div class="in">${html}<butt
 
 /* ================= router ================= */
 const ACT={},INPUT={};let CUR={v:'home',arg:null},AFTER=null,TIMERS=[];
-const GROUP={test:'course',course:'course',home:'home',review:'review',learn:'learn',kana:'learn',lessons:'learn',lesson:'learn',kwords:'learn',kanji:'learn',numbers:'learn',stories:'learn',story:'learn',talks:'learn',talk:'learn',practice:'practice',drill:'practice',listen:'practice',match:'practice',speed:'practice',build:'practice',spell:'practice',verbs:'practice',reading:'practice',more:'more',dict:'more',phrases:'more',progress:'more',setup:'more'};
+const GROUP={cards:'review',test:'course',course:'course',home:'home',review:'review',learn:'learn',kana:'learn',lessons:'learn',lesson:'learn',kwords:'learn',kanji:'learn',numbers:'learn',stories:'learn',story:'learn',talks:'learn',talk:'learn',practice:'practice',drill:'practice',listen:'practice',match:'practice',speed:'practice',build:'practice',spell:'practice',verbs:'practice',reading:'practice',more:'more',dict:'more',phrases:'more',progress:'more',setup:'more'};
 const TABS=['learn','course','home','review','practice'];
 const ARR=d=>`<svg viewBox="0 0 14 20" aria-hidden="true"><path d="${d<0?'M13 1L1 10l12 9z':'M1 1l12 9L1 19z'}" fill="#8fc1ff" stroke="#0f141e" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
 function dock(){const g=GROUP[CUR.v];document.querySelectorAll('.dock .t').forEach(b=>{const on=b.dataset.tab===g;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');b.querySelectorAll('.arr').forEach(a=>a.remove());if(on){const k=TABS.indexOf(g);b.insertAdjacentHTML('beforeend',`<span class="arr l" data-step="-1" ${k>0?'':'hidden'} aria-hidden="true">${ARR(-1)}</span><span class="arr r" data-step="1" ${k<4?'':'hidden'} aria-hidden="true">${ARR(1)}</span>`)}});const m=$('#moreBtn');if(g==='more')m.setAttribute('aria-current','page');else m.removeAttribute('aria-current')}
@@ -198,6 +198,7 @@ function vHome(){
  const up=[],cw=curWeek(),[cd,cn]=weekProg(cw);up.push(tile('course','週',`Week ${cw}: ${esc(COURSE[cw-1].t)}`,`Course plan · ${cd} of ${cn} done this week`));
  if(due+nl)up.push(tile('review','復',`Review ${plural(due+nl,'card')}`,`${due} due · ${nl} new`));
  if(nextL)up.push(tile('lesson-'+nextL.n,nextL.n,`Lesson ${nextL.n}: ${esc(nextL.t)}`,esc(nextL.s)));
+ {const fn=Object.keys(S.first).filter(id=>S.first[id]===today()).length;if(fn)up.push(tile('cards','札',`Today’s flashcards (${fn})`,'Flip through the cards you met today'))}
  if(tr)up.push(tile('drill','難',`Trouble cards (${tr})`,'A quick drill of the ones you keep missing'));
  if(story>=0)up.push(tile('story-'+story,'読',`Story: ${STORIES[story].en}`,'Read a short story with what you know'));
  if(up.length<4)up.push(tile('match','合','Matching game','Pair them up against the clock'));
@@ -253,7 +254,7 @@ function startDrill(){const ids=trouble().slice(0,15);if(!ids.length)return;Q={m
 function advance(){if(!Q.queue.length){Q.fin=true;render();return}Q.cur=Q.queue.shift();Q.phase=(Q.mode==='review'&&!S.srs[Q.cur]&&!Q.intro.has(Q.cur))?'intro':'ask';Q.typed='';Q.pending=null;Q.typo=false;NOTE=null;render()}
 function applyGrade(g){const id=Q.cur,now=Date.now(),d=dayRec();
  if(g===0)S.miss[id]=(S.miss[id]||0)+1;else if(g>=2&&S.miss[id]){S.miss[id]--;if(!S.miss[id])delete S.miss[id]}
- if(Q.mode==='review'){const isNew=!S.srs[id];S.srs[id]=nextState(S.srs[id],g,now);d.r++;if(isNew)d.n++;if(S.srs[id].due-now<20*MIN)Q.queue.splice(Math.min(4,Q.queue.length),0,id)}
+ if(Q.mode==='review'){const isNew=!S.srs[id];if(isNew)S.first[id]=today();S.srs[id]=nextState(S.srs[id],g,now);d.r++;if(isNew)d.n++;if(S.srs[id].due-now<20*MIN)Q.queue.splice(Math.min(4,Q.queue.length),0,id)}
  else{d.p=(d.p||0)+1;if(g>0)rec('c_drill',1,'add');if(g===0){if(S.srs[id])S.srs[id].due=now;Q.queue.splice(Math.min(3,Q.queue.length),0,id)}}
  S.stats.total++;Q.done++;if(g>0)Q.right++;bump();prune();save();badge()}
 function cardFace(c){return c.t==='kana'?c.ch:(c.t==='kanji'?c.ch:c.k)}
@@ -282,7 +283,7 @@ function vReview(){
  const decks=[['h','Hiragana'],['k','Katakana'],['v','Lesson words'],['w','Katakana words'],['j','Kanji']].map(([k,l])=>`<button class="chip" data-act="deck" data-k="${k}" aria-pressed="${!!S.set[k]}">${l}</button>`).join('');
  const per=[3,5,8,10,15,20,30].map(n=>`<option value="${n}" ${n===S.set.per?'selected':''}>${n}</option>`).join('');
  const first=newCards(1)[0];
- return `<div class="narrow"><h1>Review</h1><p class="mut">${due} due now · ${nl} new today</p>
+ return `<div class="narrow">${segRC('review')}<h1>Review</h1><p class="mut">${due} due now · ${nl} new today</p>
  <div class="chips">${decks}<label class="chip">New per day <select data-change="per">${per}</select></label></div>
  ${S.set.v&&!lessonsDone()?'<p class="small mut">Lesson words join once you pass a lesson.</p>':''}
  ${due+nl?`<div class="card">${glyphBox(due?'復習':cardFace(CARDS[first]))}<p>${due?`${plural(due,'card')} to review${nl?` and ${nl} new`:''}.`:`${nl} new card${nl===1?'':'s'} to meet.`} New cards are shown to you first, then tested a little later.</p><div class="row center"><button class="btn pri" data-act="start">Start · ${due+nl} cards</button>${aheadIds().length?`<button class="btn" data-act="start" data-k="ahead">Review ahead (${aheadIds().length})</button>`:''}</div></div>`
@@ -332,6 +333,43 @@ const strokeCSS=`<style>.guide.has{font-size:0!important;opacity:1!important}.gu
 .credit{font-size:12px;color:var(--mut)}.credit a{color:inherit}</style>`;
 const CREDIT='<p class="credit">Stroke order data: <a href="https://kanjivg.tagaini.net">KanjiVG</a> by Ulrich Apel, CC BY-SA 3.0. Loads once with internet, then works offline.</p>';
 ACT.play=b=>{const el=document.getElementById(b.dataset.el);if(el)playStrokes(el)};
+
+/* ================= FLASHCARDS ================= */
+let FC={deck:'today',i:0,flip:false,rev:false,order:null};
+const segRC=cur=>`<div class="seg" style="display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;margin-bottom:14px"><a href="#review" style="padding:8px 18px;border-radius:999px;font-weight:600;text-decoration:none;${cur==='review'?'background:var(--ink);color:var(--bg)':'color:inherit'}">Review</a><a href="#cards" style="padding:8px 18px;border-radius:999px;font-weight:600;text-decoration:none;${cur==='cards'?'background:var(--ink);color:var(--bg)':'color:inherit'}">Flashcards</a></div>`;
+function fcIds(deck){const all=Object.keys(S.srs).filter(id=>CARDS[id]),t=today(),wk=dstr(new Date(Date.now()-6*DAY));
+ const byNew=a=>a.sort((x,y)=>(S.first[y]||'').localeCompare(S.first[x]||''));
+ switch(deck){case 'today':return all.filter(id=>S.first[id]===t);case 'week':return byNew(all.filter(id=>(S.first[id]||'')>=wk));
+  case 'trouble':return trouble();case 'kana':return all.filter(id=>CARDS[id].t==='kana');case 'words':return all.filter(id=>CARDS[id].t==='word');case 'kanji':return all.filter(id=>CARDS[id].t==='kanji');default:return all}}
+const FC_DECKS=[['today','Today’s new'],['week','This week'],['trouble','Trouble'],['kana','Kana'],['words','Words'],['kanji','Kanji'],['all','Everything']];
+function fcFace(c,front){const jp=c.t==='word'?c.k:c.ch;
+ if(front)return FC.rev?`<div class="mut small">What’s the Japanese?</div><div style="font-size:30px;font-weight:700;margin-top:10px">${esc(c.t==='kana'?c.r:c.en)}</div>`:glyphBox(jp);
+ const body=c.t==='kana'?`<div class="ans">${esc(c.r)}</div>${S.notes[c.id]?`<p><b>Your trick:</b> ${esc(S.notes[c.id])}</p>`:`<p>${esc(kanaMnem(c))}</p>`}`
+  :c.t==='kanji'?`<div class="mean">${esc(c.en)}</div><p class="mut small">On: ${esc(c.on)} · Kun: ${esc(c.kun)}</p><p class="jp">${esc(c.ex)} (${esc(c.exr)}) · ${esc(c.exm)}</p><p class="small">${esc(S.notes[c.id]||c.story)}</p>`
+  :`<div class="mean">${esc(c.en)}</div><p class="mut">${esc(c.r)}${c.kj?` · <span class="jp">${esc(c.kj)}</span>`:''}</p>${S.notes[c.id]?`<p class="small"><b>Your trick:</b> ${esc(S.notes[c.id])}</p>`:''}`;
+ return (FC.rev?glyphBox(jp):`<div class="jp" style="font-size:40px;line-height:1.2;margin-bottom:6px">${esc(jp)}</div>`)+body}
+function vCards(){
+ if(!FC.order||FC.order.deck!==FC.deck){const ids=fcIds(FC.deck);FC.order=Object.assign(ids,{deck:FC.deck});FC.i=0;FC.flip=false}
+ const ids=FC.order,n=ids.length,chips=FC_DECKS.map(([k,l])=>{const c=fcIds(k).length;return `<button class="chip" data-act="fcdeck" data-k="${k}" aria-pressed="${FC.deck===k}">${l} <span class="mut" style="font-weight:400">${c}</span></button>`}).join('');
+ let h=`<style>.fc{perspective:1200px;margin:6px auto 0;max-width:420px}.fc .in{position:relative;min-height:400px;transition:transform .45s;transform-style:preserve-3d;cursor:pointer}.fc.on .in{transform:rotateY(180deg)}
+ .fc .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1.5px solid var(--line);border-radius:18px;background:var(--bg);padding:24px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 6px 0 var(--line)}
+ .fc .f .sq{width:min(100%,220px);margin:0 auto}.fc .b{transform:rotateY(180deg);overflow:auto}.fc .hint{position:absolute;bottom:12px;left:0;right:0;font-size:13px;color:var(--mut)}</style>
+ <div class="narrow">${segRC('cards')}<h1>Flashcards</h1><p class="mut">Every card you’ve started, to flip through as much as you like. This doesn’t change your review schedule. Today’s new cards land here as soon as you meet them.</p><div class="chips">${chips}</div>`;
+ if(!n)return h+`<div class="empty-st"><h2>No cards here yet</h2><p class="mut">${FC.deck==='today'?'Meet today’s new cards in Review (or through your Course) and they’ll show up here.':'Nothing in this pile yet.'}</p><a class="btn pri" href="#review">Go to Review</a></div></div>`;
+ const c=CARDS[ids[FC.i%n]],jp=c.t==='word'?c.k:c.t==='kanji'?c.exr:c.ch;
+ h+=`<div class="row" style="justify-content:space-between"><b>${FC.i%n+1} / ${n}</b><div class="row"><button class="chip" data-act="fcrev" aria-pressed="${FC.rev}">English first</button><button class="chip" data-act="fcshuf">Shuffle</button></div></div>
+ <div class="fc ${FC.flip?'on':''}" id="fc"><div class="in" data-act="fcflip"><div class="f">${fcFace(c,true)}<div class="hint">Tap to flip</div></div><div class="f b">${fcFace(c,false)}</div></div></div>
+ <div class="row center" style="margin-top:18px"><button class="btn" data-act="fcstep" data-d="-1" aria-label="Previous card">←</button>${sayBtn(jp)}<button class="btn" data-act="fctricky">Still tricky</button><button class="btn pri" data-act="fcstep" data-d="1" aria-label="Next card">Next →</button></div>
+ <p class="small mut center" style="margin-top:10px">Swipe the card left or right to move. “Still tricky” sends it to your Trouble cards.</p></div>`;
+ AFTER=()=>{const el=$('#fc');if(!el)return;let sx=0;el.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});el.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx;if(Math.abs(dx)>60){fcMove(dx<0?1:-1)}},{passive:true})};
+ return h+''}
+function fcMove(d){const n=FC.order.length;if(!n)return;FC.i=(FC.i+d+n)%n;FC.flip=false;render()}
+ACT.fcdeck=b=>{FC.deck=b.dataset.k;FC.order=null;render()};
+ACT.fcflip=()=>{FC.flip=!FC.flip;const el=$('#fc');if(el)el.classList.toggle('on',FC.flip);if(FC.flip){const c=CARDS[FC.order[FC.i%FC.order.length]];say(c.t==='word'?c.k:c.t==='kanji'?c.exr:c.ch)}};
+ACT.fcstep=b=>fcMove(+b.dataset.d);
+ACT.fcshuf=()=>{const s=shuffle(FC.order);FC.order=Object.assign(s,{deck:FC.deck});FC.i=0;FC.flip=false;render();toast('Shuffled')};
+ACT.fcrev=()=>{FC.rev=!FC.rev;FC.flip=false;render()};
+ACT.fctricky=()=>{const id=FC.order[FC.i%FC.order.length];S.miss[id]=(S.miss[id]||0)+1;save();toast('Added to Trouble cards');fcMove(1)};
 
 /* ================= KANA CHART ================= */
 let kScript='h',kId='h:あ',guideOn=true,roCv=null;
@@ -823,7 +861,7 @@ ACT.tpk=b=>{TS.picked.push(+b.dataset.k);render()};ACT.tun=b=>{TS.picked.splice(
 ACT.tbuild=()=>{const q=TS.qs[TS.i];answer(TS.picked.map(k=>q.tiles[k]).join(''))};
 
 /* ================= boot ================= */
-const VIEWS={test:vTest,course:vCourse,home:vHome,review:vReview,learn:vLearn,practice:vPractice,more:vMore,kana:vKana,lessons:vLessons,lesson:vLesson,kwords:vKwords,kanji:vKanji,numbers:vNumbers,stories:vStories,story:vStory,talks:vTalks,talk:vTalk,drill:vDrill,listen:vListen,match:vMatch,speed:vSpeed,build:vBuild,spell:vSpell,verbs:vVerbs,reading:vReading,dict:vDict,phrases:vPhrases,progress:vProgress,setup:vSetup};
+const VIEWS={cards:vCards,test:vTest,course:vCourse,home:vHome,review:vReview,learn:vLearn,practice:vPractice,more:vMore,kana:vKana,lessons:vLessons,lesson:vLesson,kwords:vKwords,kanji:vKanji,numbers:vNumbers,stories:vStories,story:vStory,talks:vTalks,talk:vTalk,drill:vDrill,listen:vListen,match:vMatch,speed:vSpeed,build:vBuild,spell:vSpell,verbs:vVerbs,reading:vReading,dict:vDict,phrases:vPhrases,progress:vProgress,setup:vSetup};
 S.badges=S.badges||{};{const quiet=badgeList();for(const b of quiet)if(b[3]&&!S.badges[b[0]])S.badges[b[0]]=today()}
 addEventListener('hashchange',route);route();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

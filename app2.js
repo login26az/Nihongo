@@ -132,14 +132,11 @@ function launchX(p,k){const go=h=>{if(location.hash===h)render();else location.h
  switch(k){case 'n5':S.n5first=p[1];S.set.n=true;save();return go('#review');case 'tracekj':return go('#kanji');case 'mock':case 'mockpass':case 'mockany':MX=null;return go('#mock')}}
 /* extra course tasks: N5 vocabulary topics, shadowing, kanji writing, grammar sentences, JLPT-style mocks */
 {const add=(w,t)=>COURSE[w-1].tasks.push(t);
- add(6,['Switch on Grammar sentences in Review','deck:g']);
- [3,6,9,12,15,18,21,24,27,30,33].forEach(w=>add(w,['Shadow 10 sentences out loud','count:shadow:10']));
- add(9,['Switch on N5 words in Review','deck:n']);
- N5_TOPICS.forEach(([tk,name],i)=>{const w=10+i+(i>=7?1:0)+(i>=11?2:0);if(w<=33)add(w,[`Start the N5 words: ${name}`,'n5:'+tk])});
- [[14,5],[16,10],[18,15],[20,20],[22,30],[25,40],[28,50],[31,60]].forEach(([w,n])=>add(w,[`Trace ${n} kanji on the Kanji page`,'tracekj:'+n]));
- COURSE[33].quiz=['JLPT-style mock exam: 80 points or more','mock:80'];
- COURSE[34].quiz=['JLPT-style mock exam: pass every section','mockpass'];
- add(36,['Take the JLPT-style mock exam once more','mockany'])}
+ add(4,['Switch on Grammar sentences in Review','deck:g']);
+ [2,4,6,8,10,12,14,16].forEach(w=>add(w,['Shadow 10 sentences out loud','count:shadow:10']));
+ add(4,['Switch on N5 words in Review','deck:n']);
+ N5_TOPICS.forEach(([tk,name],i)=>add(5+Math.floor(i*12/N5_TOPICS.length),[`Start the N5 words: ${name}`,'n5:'+tk]));
+ [[7,5],[8,10],[9,15],[10,25],[11,35],[13,45],[14,55],[15,65]].forEach(([w,n])=>add(w,[`Trace ${n} kanji on the Kanji page`,'tracekj:'+n]))}
 
 addEventListener('hashchange',route);route();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

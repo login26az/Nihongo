@@ -236,7 +236,9 @@ function vMore(){return `<h1>More</h1><div class="tiles">
 
 /* ================= REVIEW + DRILL ================= */
 let Q=null;
-function startReview(){const due=shuffle(dueIds()),nw=newCards(newLeft()),q=[];let i=0,j=0;
+const aheadIds=()=>{const now=Date.now();return Object.keys(S.srs).filter(id=>CARDS[id]&&S.srs[id].due>now).sort((a,b)=>S.srs[a].due-S.srs[b].due).slice(0,20)};
+function extraBtns(){const a=aheadIds().length,m=Math.min(5,newAvail());return (a?`<button class="btn" data-act="start" data-k="ahead">Review ahead (${a})</button>`:'')+(m?`<button class="btn" data-act="start" data-k="more">Learn ${m} more new</button>`:'')}
+function startReview(kind){let due=shuffle(dueIds()),nw=newCards(kind==='more'?5:newLeft());if(kind==='ahead'){due=aheadIds();nw=[]}const q=[];let i=0,j=0;
  while(i<due.length||j<nw.length){for(let k=0;k<3&&i<due.length;k++)q.push(due[i++]);if(j<nw.length)q.push(nw[j++])}
  if(!q.length)return;Q={mode:'review',queue:q,done:0,right:0,intro:new Set(),cur:null,phase:'',typed:'',ok:false,fin:false};advance()}
 function startDrill(){const ids=trouble().slice(0,15);if(!ids.length)return;Q={mode:'drill',queue:shuffle(ids),done:0,right:0,intro:new Set(),cur:null,phase:'',typed:'',ok:false,fin:false};advance()}
@@ -264,7 +266,7 @@ function cardHTML(){
    h+=Q.mode==='drill'?`<div class="grades" style="grid-template-columns:1fr 1fr"><button class="btn" data-act="grade" data-g="0">Missed it</button><button class="btn pri" data-act="grade" data-g="2">Got it</button></div>`
    :`<div class="grades">${['Again','Hard','Good','Easy'].map((l,g)=>`<button class="btn ${g===2?'pri':''}" data-act="grade" data-g="${g}">${l}<small>${fmt(nextState(S.srs[id],g,now).due-now)}</small></button>`).join('')}</div>`}}
  return h+'</div>'}
-function sessionEnd(){const p=Q.done?Math.round(Q.right/Q.done*100):0;return `<div class="empty-st"><div class="seal brush" style="width:64px;height:64px;font-size:34px;margin:0 auto 12px;border-radius:12px">済</div><h2>${Q.mode==='drill'?'Drill complete':'Session complete'}</h2><p class="mut">${Q.done} answers · ${p}% right · ${streak()} day streak</p><div class="row center"><button class="btn pri" data-act="quit">Done</button><a class="btn" href="#practice">Practice</a></div></div>`}
+function sessionEnd(){const p=Q.done?Math.round(Q.right/Q.done*100):0;return `<div class="empty-st"><div class="seal brush" style="width:64px;height:64px;font-size:34px;margin:0 auto 12px;border-radius:12px">済</div><h2>${Q.mode==='drill'?'Drill complete':'Session complete'}</h2><p class="mut">${Q.done} answers · ${p}% right · ${streak()} day streak</p><div class="row center"><button class="btn pri" data-act="quit">Done</button>${Q.mode==='review'?extraBtns():'<a class="btn" href="#practice">Practice</a>'}</div>${Q.mode==='review'?'<p class="small mut" style="margin-top:12px">Want more? Review ahead goes over cards that aren’t due yet. Learn more adds new cards beyond today’s limit.</p>':''}</div>`}
 function afterCard(){AFTER=()=>{const a=$('#ans');if(a)a.focus({preventScroll:true});else{const m=$('#mainBtn');if(m)m.focus({preventScroll:true})}}}
 function vReview(){
  if(Q&&Q.mode==='review'){if(Q.fin)return `<div class="narrow">${sessionEnd()}</div>`;afterCard();return `<div class="narrow">${cardHTML()}</div>`}
@@ -275,8 +277,8 @@ function vReview(){
  return `<div class="narrow"><h1>Review</h1><p class="mut">${due} due now · ${nl} new today</p>
  <div class="chips">${decks}<label class="chip">New per day <select data-change="per">${per}</select></label></div>
  ${S.set.v&&!lessonsDone()?'<p class="small mut">Lesson words join once you pass a lesson.</p>':''}
- ${due+nl?`<div class="card">${glyphBox(due?'復習':cardFace(CARDS[first]))}<p>${due?`${plural(due,'card')} to review${nl?` and ${nl} new`:''}.`:`${nl} new card${nl===1?'':'s'} to meet.`} New cards are shown to you first, then tested a little later.</p><button class="btn pri" data-act="start">Start · ${due+nl} cards</button></div>`
- :`<div class="empty-st"><h2>All caught up</h2><p class="mut">${isFinite(nextDue)?'Next review in '+fmt(nextDue-Date.now())+'.':'Turn on a deck above to begin.'}</p><div class="row center"><a class="btn" href="#practice">Practice instead</a></div></div>`}
+ ${due+nl?`<div class="card">${glyphBox(due?'復習':cardFace(CARDS[first]))}<p>${due?`${plural(due,'card')} to review${nl?` and ${nl} new`:''}.`:`${nl} new card${nl===1?'':'s'} to meet.`} New cards are shown to you first, then tested a little later.</p><div class="row center"><button class="btn pri" data-act="start">Start · ${due+nl} cards</button>${aheadIds().length?`<button class="btn" data-act="start" data-k="ahead">Review ahead (${aheadIds().length})</button>`:''}</div></div>`
+ :`<div class="empty-st"><h2>All caught up</h2><p class="mut">${isFinite(nextDue)?'Next review in '+fmt(nextDue-Date.now())+'.':'Turn on a deck above to begin.'}</p><div class="row center">${extraBtns()}<a class="btn" href="#practice">Practice instead</a></div><p class="small mut" style="margin-top:12px">Review ahead goes over cards that aren’t due yet. Learn more adds new cards beyond today’s limit.</p></div>`}
  ${tr?`<p style="margin-top:16px"><a class="btn" href="#drill">Drill ${plural(tr,'trouble card')}</a></p>`:''}
  <p class="small mut" style="margin-top:18px">Kana cards: type the romaji. Word and kanji cards: recall it, then rate yourself honestly. A small daily number of new cards sticks far better than a big pile. Tip: say each answer out loud.</p></div>`}
 function vDrill(){
@@ -287,7 +289,7 @@ function vDrill(){
  :'<div class="empty-st"><h2>No trouble cards</h2><p class="mut">Nice. Any card you miss in a review will show up here.</p></div>'}</div>`}
 ACT.deck=b=>{S.set[b.dataset.k]=!S.set[b.dataset.k];save();render()};
 ACT.per=el=>{S.set.per=+el.value;save();render()};
-ACT.start=()=>startReview();ACT.drill=()=>startDrill();
+ACT.start=b=>startReview(b.dataset.k);ACT.drill=()=>startDrill();
 ACT.quit=()=>{Q=null;render()};
 ACT.got=()=>{Q.intro.add(Q.cur);Q.queue.splice(Math.min(2,Q.queue.length),0,Q.cur);advance()};
 function checkKana(dk){const c=CARDS[Q.cur],v=dk?'':(($('#ans')||{}).value||'').trim().toLowerCase().replace(/\s+/g,'');

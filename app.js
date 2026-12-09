@@ -198,7 +198,7 @@ function vHome(){
  const up=[],cw=curWeek(),[cd,cn]=weekProg(cw);up.push(tile('course','週',`Week ${cw}: ${esc(COURSE[cw-1].t)}`,`Course plan · ${cd} of ${cn} done this week`));
  if(due+nl)up.push(tile('review','復',`Review ${plural(due+nl,'card')}`,`${due} due · ${nl} new`));
  if(nextL)up.push(tile('lesson-'+nextL.n,nextL.n,`Lesson ${nextL.n}: ${esc(nextL.t)}`,esc(nextL.s)));
- {const fn=Object.keys(S.first).filter(id=>S.first[id]===today()).length;if(fn)up.push(tile('cards','札',`Today’s flashcards (${fn})`,'Flip through the cards you met today'))}
+ {const fw=Object.keys(S.first).filter(id=>S.first[id]===today()&&CARDS[id]&&CARDS[id].t==='word').length;if(fw)up.push(tile('cards','札',`Today’s new words (${fw})`,'Flip through the words you met today'))}
  if(tr)up.push(tile('drill','難',`Trouble cards (${tr})`,'A quick drill of the ones you keep missing'));
  if(story>=0)up.push(tile('story-'+story,'読',`Story: ${STORIES[story].en}`,'Read a short story with what you know'));
  if(up.length<4)up.push(tile('match','合','Matching game','Pair them up against the clock'));
@@ -335,13 +335,22 @@ const CREDIT='<p class="credit">Stroke order data: <a href="https://kanjivg.taga
 ACT.play=b=>{const el=document.getElementById(b.dataset.el);if(el)playStrokes(el)};
 
 /* ================= FLASHCARDS ================= */
-let FC={deck:'today',i:0,flip:false,rev:false,order:null};
+let FC={kind:'words',deck:'today',i:0,flip:false,rev:false,order:null};
 const segRC=cur=>`<div class="seg" style="display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;margin-bottom:14px"><a href="#review" style="padding:8px 18px;border-radius:999px;font-weight:600;text-decoration:none;${cur==='review'?'background:var(--ink);color:var(--bg)':'color:inherit'}">Review</a><a href="#cards" style="padding:8px 18px;border-radius:999px;font-weight:600;text-decoration:none;${cur==='cards'?'background:var(--ink);color:var(--bg)':'color:inherit'}">Flashcards</a></div>`;
-function fcIds(deck){const all=Object.keys(S.srs).filter(id=>CARDS[id]),t=today(),wk=dstr(new Date(Date.now()-6*DAY));
+const FC_KINDS=[['words','Words'],['kana','Kana'],['kanji','Kanji']];
+const FC_DECKS={words:[['today','Today’s new'],['week','This week'],['trouble','Trouble'],['lessons','Lesson words'],['kata','Katakana words'],['all','All words']],
+ kana:[['today','Today’s new'],['week','This week'],['trouble','Trouble'],['hira','Hiragana'],['kata','Katakana']],
+ kanji:[['today','Today’s new'],['week','This week'],['trouble','Trouble'],['all','All kanji']]};
+function fcIds(kind,deck){const t=today(),wk=dstr(new Date(Date.now()-6*DAY));
+ const type=kind==='words'?'word':kind,started=Object.keys(S.srs).filter(id=>CARDS[id]&&CARDS[id].t===type);
+ let pool=started;if(kind==='words'){const set=new Set(started);doneVocab().forEach(v=>set.add(v.id));pool=[...set]}
  const byNew=a=>a.sort((x,y)=>(S.first[y]||'').localeCompare(S.first[x]||''));
- switch(deck){case 'today':return all.filter(id=>S.first[id]===t);case 'week':return byNew(all.filter(id=>(S.first[id]||'')>=wk));
-  case 'trouble':return trouble();case 'kana':return all.filter(id=>CARDS[id].t==='kana');case 'words':return all.filter(id=>CARDS[id].t==='word');case 'kanji':return all.filter(id=>CARDS[id].t==='kanji');default:return all}}
-const FC_DECKS=[['today','Today’s new'],['week','This week'],['trouble','Trouble'],['kana','Kana'],['words','Words'],['kanji','Kanji'],['all','Everything']];
+ switch(deck){case 'today':return started.filter(id=>S.first[id]===t);case 'week':return byNew(started.filter(id=>(S.first[id]||'')>=wk));
+  case 'trouble':return trouble().filter(id=>CARDS[id].t===type);
+  case 'lessons':return pool.filter(id=>id.startsWith('v:')).sort((a,b)=>CARDS[a].n-CARDS[b].n);
+  case 'kata':return kind==='words'?pool.filter(id=>id.startsWith('w:')):pool.filter(id=>CARDS[id].s==='k');
+  case 'hira':return pool.filter(id=>CARDS[id].s==='h');
+  default:return pool}}
 function fcFace(c,front){const jp=c.t==='word'?c.k:c.ch;
  if(front)return FC.rev?`<div class="mut small">What’s the Japanese?</div><div style="font-size:30px;font-weight:700;margin-top:10px">${esc(c.t==='kana'?c.r:c.en)}</div>`:glyphBox(jp);
  const body=c.t==='kana'?`<div class="ans">${esc(c.r)}</div>${S.notes[c.id]?`<p><b>Your trick:</b> ${esc(S.notes[c.id])}</p>`:`<p>${esc(kanaMnem(c))}</p>`}`
@@ -349,13 +358,13 @@ function fcFace(c,front){const jp=c.t==='word'?c.k:c.ch;
   :`<div class="mean">${esc(c.en)}</div><p class="mut">${esc(c.r)}${c.kj?` · <span class="jp">${esc(c.kj)}</span>`:''}</p>${S.notes[c.id]?`<p class="small"><b>Your trick:</b> ${esc(S.notes[c.id])}</p>`:''}`;
  return (FC.rev?glyphBox(jp):`<div class="jp" style="font-size:40px;line-height:1.2;margin-bottom:6px">${esc(jp)}</div>`)+body}
 function vCards(){
- if(!FC.order||FC.order.deck!==FC.deck){const ids=fcIds(FC.deck);FC.order=Object.assign(ids,{deck:FC.deck});FC.i=0;FC.flip=false}
- const ids=FC.order,n=ids.length,chips=FC_DECKS.map(([k,l])=>{const c=fcIds(k).length;return `<button class="chip" data-act="fcdeck" data-k="${k}" aria-pressed="${FC.deck===k}">${l} <span class="mut" style="font-weight:400">${c}</span></button>`}).join('');
+ const tag=FC.kind+'/'+FC.deck;if(!FC.order||FC.order.tag!==tag){const ids=fcIds(FC.kind,FC.deck);FC.order=Object.assign(ids,{tag});FC.i=0;FC.flip=false}
+ const ids=FC.order,n=ids.length,kinds=`<div class="seg" style="display:flex;border:1.5px solid var(--line);border-radius:12px;padding:3px;margin:4px 0 6px">${FC_KINDS.map(([k,l])=>`<button data-act="fckind" data-k="${k}" style="flex:1;border:0;border-radius:9px;min-height:42px;font-weight:700;${FC.kind===k?'background:var(--ink);color:var(--bg)':'background:none'}">${l}</button>`).join('')}</div>`,chips=FC_DECKS[FC.kind].map(([k,l])=>{const c=fcIds(FC.kind,k).length;return `<button class="chip" data-act="fcdeck" data-k="${k}" aria-pressed="${FC.deck===k}">${l} <span class="mut" style="font-weight:400">${c}</span></button>`}).join('');
  let h=`<style>.fc{perspective:1200px;margin:6px auto 0;max-width:420px}.fc .in{position:relative;min-height:400px;transition:transform .45s;transform-style:preserve-3d;cursor:pointer}.fc.on .in{transform:rotateY(180deg)}
  .fc .f{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:1.5px solid var(--line);border-radius:18px;background:var(--bg);padding:24px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 6px 0 var(--line)}
  .fc .f .sq{width:min(100%,220px);margin:0 auto}.fc .b{transform:rotateY(180deg);overflow:auto}.fc .hint{position:absolute;bottom:12px;left:0;right:0;font-size:13px;color:var(--mut)}</style>
- <div class="narrow">${segRC('cards')}<h1>Flashcards</h1><p class="mut">Every card you’ve started, to flip through as much as you like. This doesn’t change your review schedule. Today’s new cards land here as soon as you meet them.</p><div class="chips">${chips}</div>`;
- if(!n)return h+`<div class="empty-st"><h2>No cards here yet</h2><p class="mut">${FC.deck==='today'?'Meet today’s new cards in Review (or through your Course) and they’ll show up here.':'Nothing in this pile yet.'}</p><a class="btn pri" href="#review">Go to Review</a></div></div>`;
+ <div class="narrow">${segRC('cards')}<h1>Flashcards</h1><p class="mut">Flip through what you’ve learned as much as you like; it doesn’t change your review schedule. Words, kana and kanji are kept in separate piles.</p>${kinds}<div class="chips">${chips}</div>`;
+ if(!n)return h+`<div class="empty-st"><h2>No cards here yet</h2><p class="mut">${FC.kind==='words'?(FC.deck==='today'||FC.deck==='week'?'New words arrive once you pass a lesson and meet its words in Review.':'Pass a lesson and its words show up here.'):FC.kind==='kanji'?'Switch on Kanji in Review to start collecting kanji.':'Meet new kana in Review (or through your Course) and they’ll show up here.'}</p><a class="btn pri" href="#review">Go to Review</a></div></div>`;
  const c=CARDS[ids[FC.i%n]],jp=c.t==='word'?c.k:c.t==='kanji'?c.exr:c.ch;
  h+=`<div class="row" style="justify-content:space-between"><b>${FC.i%n+1} / ${n}</b><div class="row"><button class="chip" data-act="fcrev" aria-pressed="${FC.rev}">English first</button><button class="chip" data-act="fcshuf">Shuffle</button></div></div>
  <div class="fc ${FC.flip?'on':''}" id="fc"><div class="in" data-act="fcflip"><div class="f">${fcFace(c,true)}<div class="hint">Tap to flip</div></div><div class="f b">${fcFace(c,false)}</div></div></div>
@@ -365,6 +374,7 @@ function vCards(){
  return h+''}
 function fcMove(d){const n=FC.order.length;if(!n)return;FC.i=(FC.i+d+n)%n;FC.flip=false;render()}
 ACT.fcdeck=b=>{FC.deck=b.dataset.k;FC.order=null;render()};
+ACT.fckind=b=>{FC.kind=b.dataset.k;FC.deck=FC.kind==='words'&&!fcIds('words','today').length?'all':'today';FC.order=null;render()};
 ACT.fcflip=()=>{FC.flip=!FC.flip;const el=$('#fc');if(el)el.classList.toggle('on',FC.flip);if(FC.flip){const c=CARDS[FC.order[FC.i%FC.order.length]];say(c.t==='word'?c.k:c.t==='kanji'?c.exr:c.ch)}};
 ACT.fcstep=b=>fcMove(+b.dataset.d);
 ACT.fcshuf=()=>{const s=shuffle(FC.order);FC.order=Object.assign(s,{deck:FC.deck});FC.i=0;FC.flip=false;render();toast('Shuffled')};

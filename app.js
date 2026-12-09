@@ -79,8 +79,8 @@ const RW=RWORDS.map(([k,en])=>({k,en,r:toRomaji(k)}));
 
 /* ================= state ================= */
 const KEY='nihongo-notebook-v1';
-const fresh=()=>({srs:{},done:{},daily:{},streak:{n:0,last:''},best:0,freeze:0,notes:{},miss:{},badges:{},stats:{total:0,speed:{},match:{},story:{},talk:{}},set:{h:true,k:false,v:true,w:false,j:false,per:8,goal:20,romaji:true,furi:true,rate:.85},v:2,updated:0});
-function merge(o){const b=fresh();o=o||{};const r=Object.assign(b,o);for(const k of ['set','streak','stats'])r[k]=Object.assign(fresh()[k],o[k]||{});for(const k of ['speed','match','story','talk'])r.stats[k]=Object.assign({},(o.stats||{})[k]||{});
+const fresh=()=>({srs:{},done:{},daily:{},streak:{n:0,last:''},best:0,freeze:0,notes:{},miss:{},badges:{},stats:{total:0,speed:{},match:{},story:{},talk:{}},course:{start:'',off:0,ticks:{},tests:{}},set:{h:true,k:false,v:true,w:false,j:false,per:8,goal:20,romaji:true,furi:true,rate:.85},v:2,updated:0});
+function merge(o){const b=fresh();o=o||{};const r=Object.assign(b,o);for(const k of ['set','streak','stats','course'])r[k]=Object.assign(fresh()[k],o[k]||{});for(const k of ['speed','match','story','talk'])r.stats[k]=Object.assign({},(o.stats||{})[k]||{});
  if(!o.v){if(r.set.per===15)r.set.per=8;r.best=Math.max(r.best||0,r.streak.n||0);r.v=2}return r}
 let S=fresh();
 try{const raw=localStorage.getItem(KEY);if(raw)S=merge(JSON.parse(raw))}catch(e){}
@@ -153,9 +153,9 @@ function popup(html){const p=$('#pop');p.innerHTML=`<div class="in">${html}<butt
 
 /* ================= router ================= */
 const ACT={},INPUT={};let CUR={v:'home',arg:null},AFTER=null,TIMERS=[];
-const GROUP={home:'home',review:'review',learn:'learn',kana:'learn',lessons:'learn',lesson:'learn',kwords:'learn',kanji:'learn',numbers:'learn',stories:'learn',story:'learn',talks:'learn',talk:'learn',practice:'practice',drill:'practice',listen:'practice',match:'practice',speed:'practice',build:'practice',spell:'practice',verbs:'practice',reading:'practice',more:'more',dict:'more',phrases:'more',progress:'more',setup:'more'};
+const GROUP={course:'learn',home:'home',review:'review',learn:'learn',kana:'learn',lessons:'learn',lesson:'learn',kwords:'learn',kanji:'learn',numbers:'learn',stories:'learn',story:'learn',talks:'learn',talk:'learn',practice:'practice',drill:'practice',listen:'practice',match:'practice',speed:'practice',build:'practice',spell:'practice',verbs:'practice',reading:'practice',more:'more',dict:'more',phrases:'more',progress:'more',setup:'more'};
 function clearTimers(){TIMERS.forEach(clearInterval);TIMERS=[]}
-function route(){clearTimers();$('#pop').hidden=true;showEn={};NOTE=null;const h=location.hash.slice(1)||'home',m=h.match(/^(lesson|story|talk)-(\d+)$/);
+function route(){clearTimers();CW=null;$('#pop').hidden=true;showEn={};NOTE=null;const h=location.hash.slice(1)||'home',m=h.match(/^(lesson|story|talk)-(\d+)$/);
  CUR=m?{v:m[1],arg:+m[2]}:{v:VIEWS[h]?h:'home',arg:null};render();scrollTo(0,0)}
 function render(){clearTimers();const fn=VIEWS[CUR.v];AFTER=null;$('#view').innerHTML=fn(CUR.arg);
  document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.getAttribute('href').slice(1)===GROUP[CUR.v])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -188,7 +188,7 @@ function vHome(){
  const nxt=KANA.find(k=>!S.srs[k.id]&&(k.s==='h'||S.set.k));
  const nextL=LESSONS.find(L=>!S.done[L.n]&&unlocked(L.n)),tr=trouble().length,st=streak();
  const story=STORIES.findIndex(s=>S.done[s.after]&&!S.stats.story[s.t]);
- const up=[];
+ const up=[],cw=curWeek(),[cd,cn]=weekProg(cw);up.push(tile('course','週',`Week ${cw}: ${esc(COURSE[cw-1].t)}`,`Course plan · ${cd} of ${cn} done this week`));
  if(due+nl)up.push(tile('review','復',`Review ${plural(due+nl,'card')}`,`${due} due · ${nl} new`));
  if(nextL)up.push(tile('lesson-'+nextL.n,nextL.n,`Lesson ${nextL.n}: ${esc(nextL.t)}`,esc(nextL.s)));
  if(tr)up.push(tile('drill','難',`Trouble cards (${tr})`,'A quick drill of the ones you keep missing'));
@@ -211,6 +211,7 @@ function vHome(){
 /* ================= hubs ================= */
 function vLearn(){const c=counts();
  return `<h1>Learn</h1><p class="mut">New material. Everything you learn here can be added to your daily reviews.</p><div class="tiles">
+ ${tile('course','週','Course plan',`Week ${curWeek()} of 36 · ${esc(COURSE[curWeek()-1].t)}`)}
  ${tile('kana','あ','Kana chart',`${c.hl+c.kl} of 208 learned · trace, hear, memory tricks`)}
  ${tile('lessons','文','Grammar lessons',`${c.ld} of ${LESSONS.length} passed`)}
  ${tile('kwords','カ','Katakana words',`${KW.length} loanwords like コーヒー and ゲーム`)}
@@ -637,8 +638,54 @@ ACT.bkopen=()=>{$('#bkBox').hidden=false;$('#bkText').focus()};
 ACT.bkdo=()=>{try{const t=$('#bkText').value.trim().replace(/^NN1:/,'');S=merge(JSON.parse(decodeURIComponent(escape(atob(t)))));save();toast('Progress restored');render()}catch(e){$('#bkMsg').textContent='That doesn’t look like a backup.'}};
 ACT.reset=()=>{if(!resetArm){resetArm=true;render();setTimeout(()=>{resetArm=false},5000);return}S=fresh();resetArm=false;Q=null;save();toast('Progress erased');location.hash='#home'};
 
+
+/* ================= COURSE PLAN ================= */
+function monday(d){const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return dstr(x)}
+function curWeek(){if(!S.course.start){S.course.start=monday(new Date());save()}return Math.max(1,Math.min(36,Math.floor((dayNum(today())-dayNum(S.course.start))/7)+1+(S.course.off||0)))}
+function chk(c){const [k,a,b]=c.split(':');
+ switch(k){case 'rows':{const rs=b.split('+');return KANA.filter(x=>x.s===a&&rs.includes(x.row)).every(x=>S.srs[x.id])}
+  case 'lesson':return !!S.done[+a];case 'story':return !!S.stats.story[STORIES[+a].t];case 'talk':return !!S.stats.talk[TALKS[+a].t];
+  case 'deck':return !!S.set[a];case 'speed':return (S.stats.speed[a]||0)>=+b;case 'matchany':return !!S.stats.match[a];
+  case 'notes':return Object.keys(S.notes).filter(id=>id.startsWith(a+':')).length>=+b;
+  case 'kanji':return KJ.filter(k=>learned(k.id)).length>=+a;case 'kanjiseen':return KJ.filter(k=>S.srs[k.id]).length>=+a}return false}
+const ticks=w=>S.course.ticks[w]||{};
+const taskDone=(w,i,t)=>t[1]?chk(t[1]):!!ticks(w)[i];
+const quizDone=w=>{const q=COURSE[w-1].quiz;return q?(q[1]?chk(q[1]):!!ticks(w).q):false};
+const testDone=k=>{const t=S.course.tests[k]||{};return COURSE_TESTS[k].items.every((x,i)=>t[i])};
+function weekProg(w){const W=COURSE[w-1];let n=W.tasks.length,d=W.tasks.filter((t,i)=>taskDone(w,i,t)).length;if(W.quiz){n++;if(quizDone(w))d++}if(W.test){n++;if(testDone(W.test))d++}return [d,n]}
+function termGrade(T,cw){if(cw<T.from)return null;const last=Math.min(cw-1,T.to);if(last<T.from)return {pending:true};const weeks=last-T.from+1,off=S.course.off||0,base=dayNum(S.course.start);
+ const d0=base+(T.from-1-off)*7,d1=base+(last-off)*7-1;let days=0;for(const [k,v] of Object.entries(S.daily)){const n=dayNum(k);if(n>=d0&&n<=d1&&((v.r||0)+(v.p||0))>0)days++}
+ const hw=Math.min(1,days/Math.max(1,weeks*6));let qn=0,qd=0,tn=0,td=0,ex=0,exDone=false;
+ for(let w=T.from;w<=last;w++){const W=COURSE[w-1];if(W.quiz){qn++;if(quizDone(w))qd++}if(W.test){const X=COURSE_TESTS[W.test];if(X.exam){ex=1;exDone=testDone(W.test)}else{tn++;if(testDone(W.test))td++}}}
+ const parts=[hw*30,qn?qd/qn*20:0,tn?td/tn*20:0,exDone?30:0],max=30+(qn?20:0)+(tn?20:0)+(ex?30:0),score=Math.round(parts.reduce((a,b)=>a+b,0)/max*100);
+ return {hw:Math.round(hw*30),q:`${qd}/${qn}`,t:`${td}/${tn}`,ex:ex?(exDone?'Passed':'Not yet'):'Week '+T.to,score,grade:score>=90?'A':score>=80?'B':score>=70?'C':score>=60?'D':'F',final:cw>T.to}}
+let CW=null;
+const ckBox=(on,act,attrs,auto)=>`<button class="ck ${on?'on':''}" ${auto?'disabled title="Ticks itself when you do it in the app"':`data-act="${act}" ${attrs}`} aria-pressed="${on}" aria-label="${on?'Done':'Not done'}">${on?'✓':''}</button>`;
+function vCourse(){const cw=curWeek(),w=CW||cw,W=COURSE[w-1],term=TERMS.find(t=>w>=t.from&&w<=t.to),[d,n]=weekProg(w);
+ const row=(t,i)=>{const on=taskDone(w,i,t);return `<div class="li">${ckBox(on,'ctick',`data-w="${w}" data-i="${i}"`,!!t[1])}<div style="flex:1"><div>${esc(t[0])}</div>${t[1]?'<div class="mut" style="font-size:12px">Ticks itself</div>':''}</div>${t[2]?`<a class="btn sm" href="${t[2]}">Go</a>`:''}</div>`};
+ let h=`<style>.ck{width:30px;height:30px;flex:none;border:2px solid var(--line);border-radius:8px;background:none;color:#fff;font-weight:700;display:grid;place-items:center;padding:0}.ck.on{background:var(--ok);border-color:var(--ok)}.ck:disabled{cursor:default}
+ .wk{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:6px 0 14px}.wk button{border:1.5px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;font-size:13px;font-weight:600;padding:4px}.wk button.cur{border-color:var(--red);color:var(--red)}.wk button.sel{box-shadow:inset 0 0 0 2px var(--ind)}.wk button.full{background:var(--oksoft)}
+ @media(max-width:600px){.rc thead{display:none}.rc tr{display:grid;grid-template-columns:1fr 1fr;padding:8px 0;border-bottom:1px solid var(--line)}.rc td{border:0;padding:2px 0}.rc td::before{content:attr(data-l)' ';color:var(--mut);font-size:12px}}</style>
+ <div class="narrow">${back('learn','Learn')}<p class="mut" style="margin:4px 0 0;font-weight:600">Japanese 1 · Term ${term.n}: ${esc(term.name)}</p><h1>Week ${w} of 36${w===cw?'':' <span class="mut" style="font-size:.5em">(you’re on week '+cw+')</span>'}</h1>
+ <div class="bar"><i style="width:${((cw-1)/36*100).toFixed(1)}%"></i></div>
+ <div class="card" style="text-align:left"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${esc(W.t)}</h2><span class="${d===n?'ok':'mut'}">${d} of ${n} done</span></div>
+ <h3 style="margin-top:14px">This week</h3><div class="list">${W.tasks.map(row).join('')}</div>`;
+ if(W.quiz){const q=W.quiz,on=quizDone(w);h+=`<h3>Friday quiz</h3><div class="list"><div class="li">${ckBox(on,'cquiz',`data-w="${w}"`,!!q[1])}<div style="flex:1">${esc(q[0])}${q[1]?'<div class="mut" style="font-size:12px">Ticks itself</div>':'<div class="mut" style="font-size:12px">Tick it when you hit the mark</div>'}</div>${q[2]?`<a class="btn sm" href="${q[2]}">Go</a>`:''}</div></div>`}
+ if(W.test){const T=COURSE_TESTS[W.test],t=S.course.tests[W.test]||{},ok=testDone(W.test);
+  h+=`<div class="tip" style="margin-top:18px;position:relative"><h3 style="margin-top:0;padding-right:56px">${T.name}${T.exam?' · exam':''}</h3><p class="small mut">Pass mark 80%. Do each part in the app, then tick it if you hit the mark. Missed one? Drill your trouble cards and retake it next Saturday.</p><div class="list">${T.items.map((x,i)=>`<div class="li">${ckBox(!!t[i],'ctest',`data-k="${W.test}" data-i="${i}"`,false)}<div style="flex:1">${esc(x[0])}</div><b class="small" style="white-space:nowrap">${esc(x[1])}</b></div>`).join('')}</div>${ok?'<span class="stamp brush" style="top:16px" aria-label="Passed">済</span>':''}</div>`}
+ h+=`</div><div class="row" style="margin-top:14px;justify-content:space-between">${w>1?`<button class="btn sm" data-act="cview" data-w="${w-1}">← Week ${w-1}</button>`:'<span></span>'}${w!==cw?`<button class="btn sm" data-act="cview" data-w="${cw}">Back to this week</button>`:''}${w<36?`<button class="btn sm" data-act="cview" data-w="${w+1}">Week ${w+1} →</button>`:''}</div>`;
+ if(w===cw)h+=`<div class="row" style="margin-top:10px"><button class="btn sm" data-act="cshift" data-d="-1" ${cw>1?'':'disabled'}>Repeat a week</button><button class="btn sm" data-act="cshift" data-d="1" ${cw<36?'':'disabled'}>Move on to week ${Math.min(36,cw+1)} early</button></div><p class="small mut">Weeks move on by themselves every Monday. Too fast? Repeat a week. Already know it? Move on early.</p>`;
+ h+=`<h2 style="margin-top:28px">Report card</h2><p class="small mut">Homework (days you studied, 6 a week) 30 · Friday quizzes 20 · unit tests 20 · term exam 30.</p><table class="rc" style="width:100%;border-collapse:collapse"><thead><tr>${['Term','Homework','Quizzes','Unit tests','Exam','Grade'].map(x=>`<th style="text-align:left;padding:6px;border-bottom:1px solid var(--line);font-size:14px">${x}</th>`).join('')}</tr></thead><tbody>${TERMS.map(T=>{const g=termGrade(T,cw);return `<tr><td data-l="Term" style="padding:6px"><b>Term ${T.n}</b></td>${g&&g.pending?`<td data-l="" style="padding:6px" colspan="5" class="mut">First grade after week ${T.from} ends</td>`:g?`<td data-l="Homework" style="padding:6px">${g.hw}/30</td><td data-l="Quizzes" style="padding:6px">${g.q}</td><td data-l="Unit tests" style="padding:6px">${g.t}</td><td data-l="Exam" style="padding:6px">${g.ex}</td><td data-l="Grade" style="padding:6px"><b>${g.grade}</b> <span class="mut small">${g.score}%${g.final?'':' so far'}</span></td>`:`<td data-l="" style="padding:6px" colspan="5" class="mut">Starts week ${T.from}</td>`}</tr>`}).join('')}</tbody></table>
+ <h2 style="margin-top:28px">All 36 weeks</h2>${TERMS.map(T=>`<h3>Term ${T.n} · ${esc(T.name)}</h3><div class="wk">${Array.from({length:12},(x,i)=>{const k=T.from+i,[a,b]=weekProg(k);return `<button class="${k===cw?'cur':''} ${k===w?'sel':''} ${a===b?'full':''}" data-act="cview" data-w="${k}" title="${esc(COURSE[k-1].t)}">W${k}${COURSE[k-1].test?' ★':''}</button>`}).join('')}</div>`).join('')}<p class="small mut">★ = a test week. Green = everything done.</p></div>`;
+ return h}
+ACT.ctick=b=>{const w=+b.dataset.w;S.course.ticks[w]=Object.assign({},ticks(w),{[b.dataset.i]:!ticks(w)[b.dataset.i]});save();render()};
+ACT.cquiz=b=>{const w=+b.dataset.w;S.course.ticks[w]=Object.assign({},ticks(w),{q:!ticks(w).q});save();render()};
+ACT.ctest=b=>{const k=b.dataset.k,t=S.course.tests[k]=Object.assign({},S.course.tests[k]||{});t[b.dataset.i]=!t[b.dataset.i];save();render()};
+ACT.cview=b=>{CW=+b.dataset.w;render();scrollTo(0,0)};
+ACT.cshift=b=>{S.course.off=(S.course.off||0)+ +b.dataset.d;CW=null;save();render()};
+
 /* ================= boot ================= */
-const VIEWS={home:vHome,review:vReview,learn:vLearn,practice:vPractice,more:vMore,kana:vKana,lessons:vLessons,lesson:vLesson,kwords:vKwords,kanji:vKanji,numbers:vNumbers,stories:vStories,story:vStory,talks:vTalks,talk:vTalk,drill:vDrill,listen:vListen,match:vMatch,speed:vSpeed,build:vBuild,spell:vSpell,verbs:vVerbs,reading:vReading,dict:vDict,phrases:vPhrases,progress:vProgress,setup:vSetup};
+const VIEWS={course:vCourse,home:vHome,review:vReview,learn:vLearn,practice:vPractice,more:vMore,kana:vKana,lessons:vLessons,lesson:vLesson,kwords:vKwords,kanji:vKanji,numbers:vNumbers,stories:vStories,story:vStory,talks:vTalks,talk:vTalk,drill:vDrill,listen:vListen,match:vMatch,speed:vSpeed,build:vBuild,spell:vSpell,verbs:vVerbs,reading:vReading,dict:vDict,phrases:vPhrases,progress:vProgress,setup:vSetup};
 S.badges=S.badges||{};{const quiet=badgeList();for(const b of quiet)if(b[3]&&!S.badges[b[0]])S.badges[b[0]]=today()}
 addEventListener('hashchange',route);route();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

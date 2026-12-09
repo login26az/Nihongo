@@ -124,6 +124,8 @@ function pools(){const o=[];
  if(S.set.v)o.push(doneVocab().map(v=>v.id));
  if(S.set.w)o.push(KW.map(v=>v.id));
  if(S.set.j)o.push(KJ.map(v=>v.id));
+ if(S.set.n&&typeof N5!=='undefined')o.push(n5Order().map(v=>v.id));
+ if(S.set.g&&typeof GRAM!=='undefined')o.push(GRAM.filter(g=>S.done[g.n]).map(g=>g.id));
  return o.map(p=>p.filter(id=>!S.srs[id])).filter(p=>p.length)}
 function newCards(n){const ps=pools(),out=[];let i=0;while(out.length<n&&ps.some(p=>p.length)){const p=ps[i%ps.length];if(p.length)out.push(p.shift());i++}return out}
 const newAvail=()=>pools().reduce((a,p)=>a+p.length,0);
@@ -211,7 +213,7 @@ function vHome(){
  <div><h1>${started?'おかえり! Welcome back':'Learn Japanese from zero'}</h1>
  <p class="mut">${!started?'Start with hiragana: 46 characters that spell every sound in Japanese. A few new ones a day, reviewed right before you would forget them.':(due+nl?`You have ${plural(due,'review')} and ${nl} new card${nl===1?'':'s'} waiting today.`:'All caught up on reviews. Try a lesson, a story or a game.')}</p>
  <div class="row"><a class="btn pri" href="${due+nl||!started?'#review':(nextL?'#lesson-'+nextL.n:'#practice')}">${!started?'Start learning':(due+nl?'Review now':(nextL?'Next lesson':'Practice'))}</a><a class="btn" href="#learn">Learn</a><a class="btn" href="#practice">Practice</a></div>
- <div class="today">${ring(done,S.set.goal,84)}<div><b>${done>=S.set.goal?'Daily goal done!':'Today’s goal'}</b><span class="mut small">${done} of ${S.set.goal} answers · ${st} day streak${S.freeze?` · ${plural(S.freeze,'streak freeze')}`:''}</span></div></div>
+ <div class="today">${ring(done,S.set.goal,84)}<div><b>${done>=S.set.goal?'Daily goal done!':'Today’s goal'}</b><span class="mut small">${done} of ${S.set.goal} answers · ${Math.round(((S.daily[today()]||{}).sec||0)/60)} min today · ${st} day streak${S.freeze?` · ${plural(S.freeze,'streak freeze')}`:''}</span></div></div>
  <div class="stats">${[[c.hl+c.kl,'kana learned'],[c.wl,'words learned'],[c.jl,'kanji learned'],[c.ld+'/'+LESSONS.length,'lessons']].map(([b,l])=>`<div class="stat"><b>${b}</b>${l}</div>`).join('')}</div></div></div>
  <h2 style="margin-top:40px">Up next</h2><div class="tiles">${up.join('')}</div>
  ${earned.length?`<h2 style="margin-top:36px">Latest badges</h2><div class="row">${earned.map(b=>`<span class="chip"><span class="brush" style="color:var(--red)">済</span>${b[1]}</span>`).join('')}<a class="btn sm" href="#progress">All badges</a></div>`:''}`}
@@ -223,6 +225,7 @@ function vLearn(){const c=counts();
  ${tile('kana','あ','Kana chart',`${c.hl+c.kl} of 208 learned · trace, hear, memory tricks`)}
  ${tile('lessons','文','Grammar lessons',`${c.ld} of ${LESSONS.length} passed`)}
  ${tile('kwords','カ','Katakana words',`${KW.length} loanwords like コーヒー and ゲーム`)}
+ ${typeof N5!=='undefined'?tile('vocab','語','N5 vocabulary',`${N5.length} core words in ${N5_TOPICS.length} topics`):''}
  ${tile('kanji','漢','Kanji',`${c.jl} of ${KJ.length} learned · picture stories`)}
  ${tile('numbers','数','Numbers, time and dates','Readers, tables, counters and quizzes')}
  ${tile('stories','話','Stories',`${STORIES.length} short reads with tap-to-translate`)}
@@ -236,7 +239,9 @@ function vPractice(){const tr=trouble().length;
  ${tile('build','組','Sentence builder','Put the words in the right order')}
  ${tile('spell','書','Spell it','Type or tap the word in Japanese')}
  ${tile('verbs','変','Verb forms','ます, て, ない, た and more')}
- ${tile('reading','読','Word reading','Real words using only kana you know')}</div>`}
+ ${tile('reading','読','Word reading','Real words using only kana you know')}
+ ${tile('shadow','声','Shadowing','Listen and repeat out loud: speaking practice')}
+ ${tile('mock','試','JLPT N5 mock exam','Timed, three sections, real pass marks')}</div>`}
 function vMore(){return `<h1>More</h1><div class="tiles">
  ${tile('dict','辞','Dictionary','Search every word, kanji and phrase')}
  ${tile('phrases','句','Phrasebook','Everyday phrases with audio')}
@@ -257,11 +262,16 @@ function applyGrade(g){const id=Q.cur,now=Date.now(),d=dayRec();
  if(Q.mode==='review'){const isNew=!S.srs[id];if(isNew)S.first[id]=today();S.srs[id]=nextState(S.srs[id],g,now);d.r++;if(isNew)d.n++;if(S.srs[id].due-now<20*MIN)Q.queue.splice(Math.min(4,Q.queue.length),0,id)}
  else{d.p=(d.p||0)+1;if(g>0)rec('c_drill',1,'add');if(g===0){if(S.srs[id])S.srs[id].due=now;Q.queue.splice(Math.min(3,Q.queue.length),0,id)}}
  S.stats.total++;Q.done++;if(g>0)Q.right++;bump();prune();save();badge()}
-function cardFace(c){return c.t==='kana'?c.ch:(c.t==='kanji'?c.ch:c.k)}
+function cardFace(c){return c.t==='kana'?c.ch:c.t==='kanji'?c.ch:c.t==='gram'?c.en:c.k}
 function cardHTML(){
  const id=Q.cur,c=CARDS[id],left=Q.queue.length+1,pct=Q.done/(Q.done+left)*100,txt=cardFace(c);
  let h=`<div class="row" style="justify-content:space-between"><span class="mut">${Q.mode==='drill'?'Trouble drill · ':''}${Q.done} done · ${left} left</span><button class="chip" data-act="quit">End</button></div><div class="bar"><i style="width:${pct.toFixed(1)}%"></i></div><div class="card">`;
- const sayT=c.t==='kanji'?c.exr:txt;
+ const sayT=c.t==='kanji'?c.exr:c.t==='gram'?c.jp:txt;
+ if(c.t==='gram'){const top=`<span class="tag" style="color:var(--ind);border-color:var(--ind)">Grammar · ${esc(c.src)}</span><p style="font-size:22px;font-weight:600;margin:8px 0">${esc(c.en)}</p><p class="mut jp">Pattern: ${esc(c.pat)}</p>`;
+  if(Q.phase==='intro')h+=`<span class="tag">New</span>${top}<div class="jp" style="font-size:24px;margin:12px 0">${esc(c.jp)}</div><p style="color:var(--ind)">${esc(c.ro)}</p><div class="row center">${sayBtn(c.jp)}<button class="btn pri" data-act="got" id="mainBtn">Got it</button></div>`;
+  else if(Q.phase==='ask')h+=`${top}<p class="mut">Say it in Japanese (out loud or in your head), then check.</p><button class="btn pri" data-act="reveal" id="mainBtn">Show answer</button>`;
+  else{const now=Date.now();h+=`${top}<div class="jp" style="font-size:24px;margin:12px 0">${esc(c.jp)}</div><p style="color:var(--ind)">${esc(c.ro)}</p><div class="row center">${sayBtn(c.jp)}</div>`+(Q.mode==='drill'?`<div class="grades" style="grid-template-columns:1fr 1fr"><button class="btn" data-act="grade" data-g="0">Missed it</button><button class="btn pri" data-act="grade" data-g="2">Got it</button></div>`:`<div class="grades">${['Again','Hard','Good','Easy'].map((l,g)=>`<button class="btn ${g===2?'pri':''}" data-act="grade" data-g="${g}">${l}<small>${fmt(nextState(S.srs[id],g,now).due-now)}</small></button>`).join('')}</div>`)}
+  return h+'</div>'}
  const details=()=>c.t==='kana'?`<div class="ans">${esc(c.r)}</div>${noteBox(id,kanaMnem(c))}`
   :c.t==='kanji'?`<div class="mean">${esc(c.en)}</div><p class="mut small">On: ${esc(c.on)} · Kun: ${esc(c.kun)}</p><p class="jp">${esc(c.ex)} <span class="mut">(${esc(c.exr)})</span> · ${esc(c.exm)}</p>${noteBox(id,c.story)}`
   :`<div class="mean">${esc(c.en)}</div><p class="mut">${esc(c.r)}${c.kj?` · <span class="jp">${esc(c.kj)}</span>`:''} · ${esc(c.src)}</p>${noteBox(id,'')}`;
@@ -280,7 +290,7 @@ function afterCard(){AFTER=()=>{const a=$('#ans');if(a)a.focus({preventScroll:tr
 function vReview(){
  if(Q&&Q.mode==='review'){if(Q.fin)return `<div class="narrow">${sessionEnd()}</div>`;afterCard();return `<div class="narrow">${cardHTML()}</div>`}
  const due=dueIds().length,nl=Math.min(newLeft(),newAvail()),nextDue=Object.values(S.srs).reduce((m,c)=>Math.min(m,c.due),Infinity),tr=trouble().length;
- const decks=[['h','Hiragana'],['k','Katakana'],['v','Lesson words'],['w','Katakana words'],['j','Kanji']].map(([k,l])=>`<button class="chip" data-act="deck" data-k="${k}" aria-pressed="${!!S.set[k]}">${l}</button>`).join('');
+ const decks=[['h','Hiragana'],['k','Katakana'],['v','Lesson words'],['w','Katakana words'],['n','N5 words'],['g','Grammar sentences'],['j','Kanji']].map(([k,l])=>`<button class="chip" data-act="deck" data-k="${k}" aria-pressed="${!!S.set[k]}">${l}</button>`).join('');
  const per=[3,5,8,10,15,20,30].map(n=>`<option value="${n}" ${n===S.set.per?'selected':''}>${n}</option>`).join('');
  const first=newCards(1)[0];
  return `<div class="narrow">${segRC('review')}<h1>Review</h1><p class="mut">${due} due now · ${nl} new today</p>
@@ -305,7 +315,7 @@ function checkKana(dk){const c=CARDS[Q.cur],v=dk?'':(($('#ans')||{}).value||'').
  Q.typed=v;Q.ok=!!v&&(v===c.r||(ALT[c.r]||[]).includes(v));Q.phase='show';Q.pending=Q.ok?2:0;render();say(c.ch)}
 ACT.check=()=>checkKana(false);ACT.dk=()=>checkKana(true);ACT.next=()=>{if(Q.pending!=null){applyGrade(Q.pending);Q.pending=null}advance()};
 ACT.typo=()=>{Q.ok=true;Q.typo=true;Q.pending=2;render()};
-ACT.reveal=()=>{Q.phase='show';render();const c=CARDS[Q.cur];say(c.t==='kanji'?c.exr:c.k)};
+ACT.reveal=()=>{Q.phase='show';render();const c=CARDS[Q.cur];say(c.t==='kanji'?c.exr:c.t==='gram'?c.jp:c.k)};
 ACT.grade=b=>{applyGrade(+b.dataset.g);advance()};
 
 
@@ -338,7 +348,7 @@ ACT.play=b=>{const el=document.getElementById(b.dataset.el);if(el)playStrokes(el
 let FC={kind:'words',deck:'today',i:0,flip:false,rev:false,order:null};
 const segRC=cur=>`<div class="seg" style="display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;margin-bottom:14px"><a href="#review" style="padding:8px 18px;border-radius:999px;font-weight:600;text-decoration:none;${cur==='review'?'background:var(--ink);color:var(--bg)':'color:inherit'}">Review</a><a href="#cards" style="padding:8px 18px;border-radius:999px;font-weight:600;text-decoration:none;${cur==='cards'?'background:var(--ink);color:var(--bg)':'color:inherit'}">Flashcards</a></div>`;
 const FC_KINDS=[['words','Words'],['kana','Kana'],['kanji','Kanji']];
-const FC_DECKS={words:[['today','Today’s new'],['week','This week'],['trouble','Trouble'],['lessons','Lesson words'],['kata','Katakana words'],['all','All words']],
+const FC_DECKS={words:[['today','Today’s new'],['week','This week'],['trouble','Trouble'],['lessons','Lesson words'],['kata','Katakana words'],['n5','N5 words'],['all','All words']],
  kana:[['today','Today’s new'],['week','This week'],['trouble','Trouble'],['hira','Hiragana'],['kata','Katakana']],
  kanji:[['today','Today’s new'],['week','This week'],['trouble','Trouble'],['all','All kanji']]};
 function fcIds(kind,deck){const t=today(),wk=dstr(new Date(Date.now()-6*DAY));
@@ -350,6 +360,7 @@ function fcIds(kind,deck){const t=today(),wk=dstr(new Date(Date.now()-6*DAY));
   case 'lessons':return pool.filter(id=>id.startsWith('v:')).sort((a,b)=>CARDS[a].n-CARDS[b].n);
   case 'kata':return kind==='words'?pool.filter(id=>id.startsWith('w:')):pool.filter(id=>CARDS[id].s==='k');
   case 'hira':return pool.filter(id=>CARDS[id].s==='h');
+  case 'n5':return pool.filter(id=>id.startsWith('n:'));
   default:return pool}}
 function fcFace(c,front){const jp=c.t==='word'?c.k:c.ch;
  if(front)return FC.rev?`<div class="mut small">What’s the Japanese?</div><div style="font-size:30px;font-weight:700;margin-top:10px">${esc(c.t==='kana'?c.r:c.en)}</div>`:glyphBox(jp);
@@ -430,10 +441,10 @@ function vLesson(n){const L=LESSONS.find(l=>l.n===n);if(JUMPQ){JUMPQ=false;AFTER
  if(!LQ||LQ.n!==n)LQ={n,picks:{},order:L.quiz.map(()=>shuffle([1,2,3,4]))};
  let exI=0;const ex=e=>`<div style="display:flex;gap:12px;align-items:flex-start;margin:12px 0">${sayBtn(e[0].replace(/[〜＿]/g,'')).replace('<button ',`<button data-heard="${n}:${exI++}" `)}<div><div class="jp" style="font-size:21px;line-height:1.4">${esc(e[0])}</div>${S.set.romaji?`<div style="color:var(--ind);font-size:15px">${esc(e[1])}</div>`:''}<div class="mut" style="font-size:15px">${esc(e[2])}</div></div></div>`;
  return `<div class="narrow">${back('lessons','All lessons')}<p class="mut" style="margin:6px 0 2px;font-weight:600">Lesson ${L.n}${S.done[n]?' · completed':''}</p><h1>${esc(L.t)}</h1>
- <div class="row" style="margin-bottom:12px"><span class="mut jp">${esc(L.s)}</span><button class="chip" data-act="rotog" aria-pressed="${S.set.romaji}" style="margin-left:auto">Romaji ${S.set.romaji?'on':'off'}</button></div>
+ <div class="row" style="margin-bottom:12px"><span class="mut jp">${esc(L.s)}</span><button class="chip" data-act="rotog" aria-pressed="${S.set.romaji}" style="margin-left:auto">Romaji ${S.set.romaji?'on':'off'}</button></div>${typeof lessonTop==='function'?lessonTop(n):''}
  ${L.pts.map(p=>`<div style="border-top:1px solid var(--line);padding:20px 0 8px"><h2 style="font-size:22px">${esc(p.h)}</h2><div class="jp" style="display:inline-block;background:var(--card);border-radius:8px;padding:6px 12px;font-size:20px;margin:2px 0 8px">${esc(p.p)}</div><p>${esc(p.x)}</p>${p.ex.map(ex).join('')}</div>`).join('')}
  <div style="border-top:1px solid var(--line);padding:20px 0 8px"><h2 style="font-size:22px">Words in this lesson</h2><div class="list">${VOCAB.filter(v=>v.n===n).map(v=>`<div class="li"><span class="dot ${cardStat(v.id)}"></span>${sayBtn(v.k)}<div><span class="j jp">${esc(v.k)}</span>${v.kj?` <span class="mut small jp">${esc(v.kj)}</span>`:''}${S.set.romaji?`<div class="r">${esc(v.r)}</div>`:''}</div><span class="e" style="margin-left:auto;text-align:right">${esc(v.en)}</span></div>`).join('')}</div></div>
- <div style="border-top:1px solid var(--line);padding:20px 0 8px"><h2 style="font-size:22px">Quiz</h2><div id="quiz">${quizHTML(L)}</div></div></div>`}
+ ${typeof lessonBottom==='function'?lessonBottom(n):''}<div style="border-top:1px solid var(--line);padding:20px 0 8px"><h2 style="font-size:22px">Quiz</h2><div id="quiz">${quizHTML(L)}</div></div></div>`}
 function quizHTML(L){const p=LQ.picks,all=L.quiz.every((q,i)=>p[i]!=null),score=L.quiz.filter((q,i)=>p[i]===1).length;
  let h=L.quiz.map((q,i)=>`<div style="margin:18px 0"><p class="jp" style="font-weight:600;margin:0">${i+1}. ${esc(q[0])}</p><div class="opts">${LQ.order[i].map(o=>{let cl='';if(p[i]!=null){if(o===1)cl='right';else if(p[i]===o)cl='wrong'}return `<button class="opt jp ${cl}" data-act="qpick" data-q="${i}" data-o="${o}">${esc(q[o])}</button>`}).join('')}</div></div>`).join('');
  if(all){const pass=score>=4,nx=LESSONS.find(l=>l.n===L.n+1);
@@ -453,13 +464,13 @@ function vKwords(){return `<div class="narrow">${back('learn','Learn')}<h1>Katak
 
 /* ================= KANJI ================= */
 let kjSel='j:一';
-function vKanji(){const c=CARDS[kjSel];AFTER=()=>mountStrokes($('#kjguide'),c.ch);
+function vKanji(){const c=CARDS[kjSel];AFTER=()=>{mountStrokes($('#kjguide'),c.ch);if(typeof setupKanjiPad==='function')setupKanjiPad()};
  return `<style>.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px}.jc{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 2px;text-align:center;min-height:64px;position:relative}.jc .g{display:block;font-size:28px;line-height:1.2}.jc .r{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
  .jc[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}.jc.seen::after,.jc.learned::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--ind)}.jc.learned::after{background:var(--ok)}
  .kj{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(20px,4vw,44px);align-items:start}.kjd{position:sticky;top:76px}@media(max-width:760px){.kj{grid-template-columns:1fr}.kjd{position:static}.kjd .sq{max-width:260px}}</style>
  ${back('learn','Learn')}<h1>Kanji</h1><p class="mut" style="max-width:62ch">Kanji are built from smaller pictures. Learn the story, and the shape follows. Most have an on reading (from Chinese, used in compound words) and a kun reading (native Japanese, used on its own).</p>
  <div class="chips"><button class="chip" data-act="deck" data-k="j" aria-pressed="${!!S.set.j}">${S.set.j?'In your reviews':'Add kanji to my reviews'}</button></div>
- ${strokeCSS}<div class="kj"><div class="kjd" id="kjd"><div class="sq"><div class="guide big brush strong" id="kjguide" style="opacity:1"><span>${c.ch}</span></div></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="play" data-el="kjguide">▶ Stroke order</button></div><h2 style="margin-top:14px">${esc(c.en)}</h2>
+ ${strokeCSS}<div class="kj"><div class="kjd" id="kjd"><div class="sq"><div class="guide big brush" id="kjguide" style="opacity:1"><span class="fb">${c.ch}</span></div><canvas id="kcv" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none" aria-label="Tracing pad"></canvas></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="play" data-el="kjguide">▶ Stroke order</button><button class="btn sm" data-act="kjclear">Clear</button><span class="small mut">Trace it with your finger.</span></div><h2 style="margin-top:14px">${esc(c.en)}</h2>
  <p class="small"><b>On:</b> <span class="jp">${esc(c.on)}</span> · <b>Kun:</b> <span class="jp">${esc(c.kun)}</span></p>
  <div class="row">${sayBtn(c.exr)}<span class="jp" style="font-size:20px">${esc(c.ex)}</span><span class="mut">${esc(c.exr)} · ${esc(c.exm)}</span></div>${noteBox(c.id,c.story)}${CREDIT}</div>
  <div class="jgrid">${KJ.map(k=>`<button class="jc ${cardStat(k.id)}" data-act="kjpick" data-id="${k.id}" aria-pressed="${k.id===kjSel}"><span class="g brush">${k.ch}</span><span class="r">${esc(k.en)}</span></button>`).join('')}</div></div>`}
@@ -698,7 +709,7 @@ function vProgress(){const d=S.daily[today()]||{},done=(d.r||0)+(d.p||0),c=count
  <div class="row" style="gap:18px">${ring(done,S.set.goal,110)}<div><b style="font-size:22px">${streak()} day streak</b><div class="mut">Best ${S.best} · ${plural(S.freeze,'streak freeze')} saved</div><div class="mut small">Every 7-day streak earns a freeze (up to 2). A freeze covers one missed day automatically.</div></div></div>
  <h2 style="margin-top:28px">Last 16 weeks</h2><div class="cal">${cells.join('')}</div><p class="small mut">Darker squares mean more answers that day.</p>
  <h2 style="margin-top:24px">Totals</h2><div class="list">${[['Answers',S.stats.total||0],['Hiragana learned',c.hl+' / 104'],['Katakana learned',c.kl+' / 104'],['Words learned',c.wl+' / '+(VOCAB.length+KW.length)],['Kanji learned',c.jl+' / '+KJ.length],['Lessons passed',c.ld+' / '+LESSONS.length],['Stories read',Object.keys(S.stats.story).length+' / '+STORIES.length],['Conversations',Object.keys(S.stats.talk).length+' / '+TALKS.length]].map(([a,b])=>`<div class="li"><span>${a}</span><b style="margin-left:auto">${b}</b></div>`).join('')}</div>
- <h2 style="margin-top:24px">Badges · ${got} of ${bl.length}</h2><div class="bgs">${bl.map(b=>`<div class="bg ${b[3]?'':'off'}"><span class="s brush">${b[3]?'済':'?'}</span><div><b>${b[1]}</b><div class="mut small">${b[2]}</div></div></div>`).join('')}</div></div>`}
+ ${typeof timeBlock==='function'?timeBlock():''}<h2 style="margin-top:24px">Badges · ${got} of ${bl.length}</h2><div class="bgs">${bl.map(b=>`<div class="bg ${b[3]?'':'off'}"><span class="s brush">${b[3]?'済':'?'}</span><div><b>${b[1]}</b><div class="mut small">${b[2]}</div></div></div>`).join('')}</div></div>`}
 
 /* ================= SETTINGS ================= */
 let resetArm=false;
@@ -751,6 +762,7 @@ function info(code,w){const p=code.split(':'),k=p[0],r=S.course.r[w]||{};
  case 'kanji':{const n=KJ.filter(x=>learned(x.id)).length;return {done:n>=+p[1],prog:`${Math.min(n,+p[1])} of ${p[1]} learned`}}
  case 'kanjiseen':{const n=KJ.filter(x=>S.srs[x.id]).length;return {done:n>=+p[1],prog:`${n} of ${p[1]} started`}}
  case 'test':{const t=S.course.tests[p[1]];return {done:!!(t&&t.passed),prog:t&&t.best!=null?`best ${t.best}%`:'In-app test'}}}
+ const x=typeof infoX==='function'?infoX(p,k,r,w):null;if(x)return x;
  return {done:false,prog:''}}
 const testDone=k=>!!(S.course.tests[k]&&S.course.tests[k].passed);
 function items(w){const W=COURSE[w-1],out=W.tasks.map((t,i)=>({key:'t'+i,text:t[0],code:t[1]}));if(W.quiz)out.push({key:'q',text:W.quiz[0],code:W.quiz[1],quiz:1});if(W.test)out.push({key:'x',text:COURSE_TESTS[W.test].name,code:'test:'+W.test,test:1});
@@ -781,10 +793,11 @@ function launch(code){const p=code.split(':'),k=p[0],cw=curWeek(),r=R(cw),go=h=>
  case 'numq':case 'timeq':NQ=null;NQSTART=k==='numq'?'num':'time';return go('#numbers');
  case 'speed':SR={t:p[1]};return go('#speed');
  case 'match':MQ={t:p[1]};return go('#match');
- case 'count':if(p[1]==='verbs')VQ=null;return go('#'+({reading:'reading',build:'build',spell:'spell',drill:'drill',verbs:'verbs'})[p[1]]);
+ case 'count':if(p[1]==='verbs')VQ=null;return go('#'+({reading:'reading',build:'build',spell:'spell',drill:'drill',verbs:'verbs',shadow:'shadow'})[p[1]]);
  case 'notes':return go('#kanji');
  case 'kanji':case 'kanjiseen':S.set.j=true;save();return go('#review');
- case 'test':TS=null;return go('#test-'+p[1])}}
+ case 'test':TS=null;return go('#test-'+p[1])}
+ if(typeof launchX==='function')launchX(p,k)}
 function termGrade(T,cw){if(cw<T.from)return null;const last=Math.min(cw-1,T.to);if(last<T.from)return {pending:true};const off=S.course.off||0,base=dayNum(S.course.start),weeks=last-T.from+1;
  const d0=base+(T.from-1-off)*7,d1=base+(last-off)*7-1;let days=0;for(const [k,v] of Object.entries(S.daily)){const n=dayNum(k);if(n>=d0&&n<=d1&&((v.r||0)+(v.p||0))>0)days++}
  const hw=Math.min(1,days/Math.max(1,weeks*6));let qn=0,qd=0,tn=0,td=0,ex=0,exDone=false,tasks=0,tdone=0;
@@ -873,5 +886,4 @@ ACT.tbuild=()=>{const q=TS.qs[TS.i];answer(TS.picked.map(k=>q.tiles[k]).join('')
 /* ================= boot ================= */
 const VIEWS={cards:vCards,test:vTest,course:vCourse,home:vHome,review:vReview,learn:vLearn,practice:vPractice,more:vMore,kana:vKana,lessons:vLessons,lesson:vLesson,kwords:vKwords,kanji:vKanji,numbers:vNumbers,stories:vStories,story:vStory,talks:vTalks,talk:vTalk,drill:vDrill,listen:vListen,match:vMatch,speed:vSpeed,build:vBuild,spell:vSpell,verbs:vVerbs,reading:vReading,dict:vDict,phrases:vPhrases,progress:vProgress,setup:vSetup};
 S.badges=S.badges||{};{const quiet=badgeList();for(const b of quiet)if(b[3]&&!S.badges[b[0]])S.badges[b[0]]=today()}
-addEventListener('hashchange',route);route();
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+

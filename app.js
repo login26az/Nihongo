@@ -242,7 +242,7 @@ function startReview(kind){let due=shuffle(dueIds()),nw=newCards(kind==='more'?5
  while(i<due.length||j<nw.length){for(let k=0;k<3&&i<due.length;k++)q.push(due[i++]);if(j<nw.length)q.push(nw[j++])}
  if(!q.length)return;Q={mode:'review',queue:q,done:0,right:0,intro:new Set(),cur:null,phase:'',typed:'',ok:false,fin:false};advance()}
 function startDrill(){const ids=trouble().slice(0,15);if(!ids.length)return;Q={mode:'drill',queue:shuffle(ids),done:0,right:0,intro:new Set(),cur:null,phase:'',typed:'',ok:false,fin:false};advance()}
-function advance(){if(!Q.queue.length){Q.fin=true;render();return}Q.cur=Q.queue.shift();Q.phase=(Q.mode==='review'&&!S.srs[Q.cur]&&!Q.intro.has(Q.cur))?'intro':'ask';Q.typed='';NOTE=null;render()}
+function advance(){if(!Q.queue.length){Q.fin=true;render();return}Q.cur=Q.queue.shift();Q.phase=(Q.mode==='review'&&!S.srs[Q.cur]&&!Q.intro.has(Q.cur))?'intro':'ask';Q.typed='';Q.pending=null;Q.typo=false;NOTE=null;render()}
 function applyGrade(g){const id=Q.cur,now=Date.now(),d=dayRec();
  if(g===0)S.miss[id]=(S.miss[id]||0)+1;else if(g>=2&&S.miss[id]){S.miss[id]--;if(!S.miss[id])delete S.miss[id]}
  if(Q.mode==='review'){const isNew=!S.srs[id];S.srs[id]=nextState(S.srs[id],g,now);d.r++;if(isNew)d.n++;if(S.srs[id].due-now<20*MIN)Q.queue.splice(Math.min(4,Q.queue.length),0,id)}
@@ -259,7 +259,7 @@ function cardHTML(){
  if(Q.phase==='intro'){h+=`<span class="tag">New</span>${glyphBox(txt)}${details()}<div class="row center">${sayBtn(sayT)}<button class="btn pri" data-act="got" id="mainBtn">Got it</button></div>`}
  else if(c.t==='kana'){
   if(Q.phase==='ask')h+=`${glyphBox(txt)}<label for="ans" class="mut" style="display:block">Type the romaji</label><input id="ans" class="inp" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" data-enter="check"><div class="row center"><button class="btn" data-act="dk">Don’t know</button><button class="btn pri" data-act="check">Check</button></div>`;
-  else h+=`${glyphBox(txt)}<p class="${Q.ok?'ok':'no'}">${Q.ok?'Correct':(Q.typed?'You typed “'+esc(Q.typed)+'”':'Here it is')}</p>${details()}<div class="row center">${sayBtn(sayT)}<button class="btn pri" data-act="next" id="mainBtn">Next</button></div>`}
+  else h+=`${glyphBox(txt)}<p class="${Q.ok?'ok':'no'}">${Q.typo?'Counted as correct':Q.ok?'Correct':(Q.typed?'You typed “'+esc(Q.typed)+'”':'Here it is')}</p>${!Q.ok&&Q.typed?'<button class="btn sm" data-act="typo" style="margin-bottom:8px">I knew it, just mistyped</button>':''}${details()}<div class="row center">${sayBtn(sayT)}<button class="btn pri" data-act="next" id="mainBtn">Next</button></div>`}
  else{h+=glyphBox(txt);
   if(Q.phase==='ask')h+=`<p class="mut">${c.t==='kanji'?'What does it mean, and how is it read?':'What does it mean?'}</p><div class="row center">${c.t==='kanji'?'':sayBtn(sayT)}<button class="btn pri" data-act="reveal" id="mainBtn">Show answer</button></div>`;
   else{h+=details()+`<div class="row center">${sayBtn(sayT)}</div>`;const now=Date.now();
@@ -290,11 +290,12 @@ function vDrill(){
 ACT.deck=b=>{S.set[b.dataset.k]=!S.set[b.dataset.k];save();render()};
 ACT.per=el=>{S.set.per=+el.value;save();render()};
 ACT.start=b=>startReview(b.dataset.k);ACT.drill=()=>startDrill();
-ACT.quit=()=>{Q=null;render()};
+ACT.quit=()=>{if(Q&&Q.pending!=null)applyGrade(Q.pending);Q=null;render()};
 ACT.got=()=>{Q.intro.add(Q.cur);Q.queue.splice(Math.min(2,Q.queue.length),0,Q.cur);advance()};
 function checkKana(dk){const c=CARDS[Q.cur],v=dk?'':(($('#ans')||{}).value||'').trim().toLowerCase().replace(/\s+/g,'');
- Q.typed=v;Q.ok=!!v&&(v===c.r||(ALT[c.r]||[]).includes(v));Q.phase='show';applyGrade(Q.ok?2:0);render();say(c.ch)}
-ACT.check=()=>checkKana(false);ACT.dk=()=>checkKana(true);ACT.next=()=>advance();
+ Q.typed=v;Q.ok=!!v&&(v===c.r||(ALT[c.r]||[]).includes(v));Q.phase='show';Q.pending=Q.ok?2:0;render();say(c.ch)}
+ACT.check=()=>checkKana(false);ACT.dk=()=>checkKana(true);ACT.next=()=>{if(Q.pending!=null){applyGrade(Q.pending);Q.pending=null}advance()};
+ACT.typo=()=>{Q.ok=true;Q.typo=true;Q.pending=2;render()};
 ACT.reveal=()=>{Q.phase='show';render();const c=CARDS[Q.cur];say(c.t==='kanji'?c.exr:c.k)};
 ACT.grade=b=>{applyGrade(+b.dataset.g);advance()};
 

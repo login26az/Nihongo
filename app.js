@@ -178,7 +178,8 @@ ACT.popclose=()=>{$('#pop').hidden=true};
 const back=(h,l)=>`<a class="back" href="#${h}">← ${l}</a>`;
 const tile=(h,g,b,d,extra='')=>`<a class="tile" href="#${h}"><span class="g brush">${g}</span><b>${b}</b><span class="mut">${d}</span>${extra}</a>`;
 const ring=(v,max,size=96)=>{const p=Math.min(1,max?v/max:0),C=2*Math.PI*40;return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="${v} of ${max}"><circle cx="50" cy="50" r="40" fill="none" stroke="var(--line)" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="${p>=1?'var(--ok)':'var(--red)'}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(p*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="49" text-anchor="middle" font-size="22" font-weight="700" fill="var(--ink)">${v}</text><text x="50" y="68" text-anchor="middle" font-size="12" fill="var(--mut)">of ${max}</text></svg>`};
-const glyphBox=(txt,cls='')=>{const n=[...txt].length;return `<div class="sq ${cls}"><div class="big brush jp" style="font-size:${Math.min(68,92/n).toFixed(1)}cqw">${esc(txt)}</div></div>`};
+const SMALLK=/([ぁぃぅぇぉゃゅょゎっァィゥェォャュョヮッ])/g;
+const glyphBox=(txt,cls='')=>{const n=[...txt].length,sm=(txt.match(SMALLK)||[]).length,w=n-sm*.4;return `<div class="sq ${cls}"><div class="big brush jp" style="white-space:nowrap;font-size:${Math.min(68,84/w).toFixed(1)}cqw"><span>${esc(txt).replace(SMALLK,'<small style="font-size:.6em">$1</small>')}</span></div></div>`};
 
 /* ================= notes (own memory tricks) ================= */
 let NOTE=null;

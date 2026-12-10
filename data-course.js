@@ -12,10 +12,10 @@ const B_=(a,b)=>Array.from({length:b-a+1},(x,i)=>'basic'+(a+i));
 const D_=['daku0','daku1','daku2','daku3','daku4'],Y_=Array.from({length:11},(x,i)=>'yoon'+i);
 const COURSE=[
 /* ---- Term 1: weeks 1-6 ---- */
-{t:'Hiragana あ–ほ',tasks:[['Start rows あ to は in Review','rows:'+RW_('h',...B_(0,5))],['Trace all 30 characters on the tracing pad','trace:'+RW_('h',...B_(0,5))],['Read 15 words in Word reading','count:reading:15'],['Pass Lesson 1','lesson:1']],quiz:['Listening round, hiragana: 8 of 10','listen:h:8']},
-{t:'Hiragana ま–ん, voiced sounds, combinations',tasks:[['Start rows ま to ん in Review','rows:'+RW_('h',...B_(6,10))],['Trace rows ま to ん','trace:'+RW_('h',...B_(6,10))],['Start the voiced hiragana ゛ ゜','rows:'+RW_('h',...D_)],['Start the combinations (きゃ, しゅ…)','rows:'+RW_('h',...Y_)],['Pass Lesson 2','lesson:2']],test:'u1'},
-{t:'Katakana ア–ホ',tasks:[['Switch on Katakana in Review','deck:k'],['Start rows ア to ハ','rows:'+RW_('k',...B_(0,5))],['Trace all 30 characters','trace:'+RW_('k',...B_(0,5))],['Pass Lesson 3','lesson:3'],['Pass Lesson 4','lesson:4']],quiz:['Verb forms round: 8 of 10','verbs:8']},
-{t:'Katakana マ–ン, voiced and combinations',tasks:[['Start rows マ to ン','rows:'+RW_('k',...B_(6,10))],['Start the voiced katakana and combinations','rows:'+RW_('k',...D_,...Y_)],['Switch on Katakana words','deck:w'],['Pass Lesson 5','lesson:5'],['Read Story 1','story:0'],['Finish Conversation 1','talk:0']],test:'u2'},
+{t:'All the basic hiragana',tasks:[['Start every hiragana row あ to ん in Review','rows:'+RW_('h',...B_(0,10))],['Trace all 46 characters on the tracing pad','trace:'+RW_('h',...B_(0,10))],['Read 15 words in Word reading','count:reading:15']],quiz:['Listening round, hiragana: 8 of 10','listen:h:8']},
+{t:'Voiced sounds (か→が), combinations, small っ',tasks:[['Start the voiced hiragana ゛ ゜ (が, ざ, だ, ば, ぱ)','rows:'+RW_('h',...D_)],['Start the combinations (きゃ, しゅ, ちょ…)','rows:'+RW_('h',...Y_)],['Read 20 words in Word reading','count:reading:20'],['Pass Lesson 1','lesson:1']],test:'u1'},
+{t:'All the basic katakana',tasks:[['Switch on Katakana in Review','deck:k'],['Start every katakana row ア to ン','rows:'+RW_('k',...B_(0,10))],['Trace all 46 characters','trace:'+RW_('k',...B_(0,10))],['Pass Lesson 2','lesson:2'],['Pass Lesson 3','lesson:3']],quiz:['Listening round, katakana: 8 of 10','listen:k:8']},
+{t:'Katakana voiced and combinations',tasks:[['Start the voiced katakana and combinations','rows:'+RW_('k',...D_,...Y_)],['Switch on Katakana words','deck:w'],['Pass Lesson 4','lesson:4'],['Pass Lesson 5','lesson:5'],['Read Story 1','story:0'],['Finish Conversation 1','talk:0']],test:'u2'},
 {t:'Numbers, prices and time',tasks:[['Pass Lesson 6','lesson:6'],['Pass Lesson 7','lesson:7'],['Time quiz round: 8 of 10','timeq:8'],['Get 8 sentences right in Sentence builder','count:build:8']],quiz:['Number quiz round: 8 of 10','numq:8']},
 {t:'Days, dates and Term 1 exam',tasks:[['Pass Lesson 8','lesson:8'],['Read Story 2','story:1'],['Read Story 3','story:2'],['Finish Conversation 2','talk:1'],['Finish Conversation 4','talk:3'],['Speed round, hiragana: 20 or more','speed:h:20'],['Speed round, katakana: 20 or more','speed:k:20']],test:'t1'},
 /* ---- Term 2: weeks 7-12 ---- */
@@ -38,7 +38,7 @@ const COURSE=[
    grammar [a,b] (lesson-quiz style questions) · build [a,b] (put the sentence in order) · verbs [a,b] (forms taught in lessons a–b)
    num (numbers and times) · kanji (kanji → meaning) · kanjiread (kanji word → reading) · story [a,b] (line → meaning) */
 const COURSE_TESTS={
-u1:{name:'Unit test 1',pass:80,parts:[['kana','h',12],['listen','h',6],['vocab',[1,2],6],['grammar',[1,2],4]]},
+u1:{name:'Unit test 1',pass:80,parts:[['kana','h',14],['listen','h',6],['vocab',[1,1],6],['grammar',[1,1],4]]},
 u2:{name:'Unit test 2',pass:80,parts:[['kana','k',10],['listen','k',4],['vocab',[1,5],6],['grammar',[1,5],6],['build',[1,5],3]]},
 t1:{name:'Term 1 exam',exam:1,pass:80,parts:[['kana','hk',10],['kwords',null,3],['vocab',[1,8],8],['grammar',[1,8],8],['listen','w',4],['num',null,4],['build',[1,8],3]]},
 u3:{name:'Unit test 3',pass:80,parts:[['vocab',[9,12],6],['grammar',[9,12],8],['build',[9,12],4],['listen','w',4],['kanji',null,4]]},

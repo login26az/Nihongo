@@ -121,17 +121,22 @@ const doneVocab=()=>VOCAB.filter(v=>S.done[v.n]);
 function pools(){const o=[];
  if(S.set.h)o.push(KANA.filter(k=>k.s==='h').map(k=>k.id));
  if(S.set.k)o.push(KANA.filter(k=>k.s==='k').map(k=>k.id));
- if(S.set.v)o.push(doneVocab().map(v=>v.id));
- if(S.set.w)o.push(KW.map(v=>v.id));
+ if(S.set.v)o.push(doneVocab().filter(v=>canRead(v.k)).map(v=>v.id));
+ if(S.set.w)o.push(KW.filter(v=>canRead(v.k)).map(v=>v.id));
  if(S.set.j)o.push(KJ.map(v=>v.id));
- if(S.set.n&&typeof N5!=='undefined')o.push(n5Order().map(v=>v.id));
- if(S.set.g&&typeof GRAM!=='undefined')o.push(GRAM.filter(g=>S.done[g.n]).map(g=>g.id));
+ if(S.set.n&&typeof N5!=='undefined')o.push(n5Order().filter(v=>canRead(v.k)).map(v=>v.id));
+ if(S.set.g&&typeof GRAM!=='undefined')o.push(GRAM.filter(g=>S.done[g.n]&&canRead(g.jp)).map(g=>g.id));
  return o.map(p=>p.filter(id=>!S.srs[id])).filter(p=>p.length)}
 function newCards(n){const ps=pools(),out=[];let i=0;while(out.length<n&&ps.some(p=>p.length)){const p=ps[i%ps.length];if(p.length)out.push(p.shift());i++}return out}
 const newAvail=()=>pools().reduce((a,p)=>a+p.length,0);
 function newLeft(){const d=S.daily[today()];return Math.max(0,S.set.per-(d?d.n:0))}
 function dueIds(){const now=Date.now();return Object.keys(S.srs).filter(id=>CARDS[id]&&S.srs[id].due<=now)}
 const trouble=()=>Object.keys(S.miss).filter(id=>CARDS[id]&&S.miss[id]>0).sort((a,b)=>S.miss[b]-S.miss[a]);
+/* a word only enters reviews once you've started every kana in it (kanji, ー, っ and punctuation don't count) */
+const KANA_RE=/[ぁ-ゖァ-ヶ]/;
+let KC_=null,KC_n=-1;const kcNow=()=>{const n=Object.keys(S.srs).length;if(n!==KC_n){KC_=knownChars();KC_n=n}return KC_};
+function unknownKana(t){const kc=kcNow(),out=[];for(const ch of t)if(KANA_RE.test(ch)&&!'っッー'.includes(ch)&&!kc.has(ch)&&!out.includes(ch))out.push(ch);return out}
+const canRead=t=>!unknownKana(t).length;
 function knownChars(){const s=new Set();for(const id of Object.keys(S.srs))if(/^[hk]:/.test(id))for(const ch of id.slice(2))s.add(ch);return s}
 const counts=()=>({hl:KANA.filter(k=>k.s==='h'&&learned(k.id)).length,hb:KANA.filter(k=>k.s==='h'&&k.g==='basic'&&learned(k.id)).length,kl:KANA.filter(k=>k.s==='k'&&learned(k.id)).length,kb:KANA.filter(k=>k.s==='k'&&k.g==='basic'&&learned(k.id)).length,wl:[...VOCAB,...KW].filter(v=>learned(v.id)).length,jl:KJ.filter(v=>learned(v.id)).length,ld:lessonsDone()});
 function badgeList(){const c=counts(),T=S.stats.total||0,sp=Math.max(0,...Object.values(S.stats.speed));

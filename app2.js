@@ -35,7 +35,10 @@ function setupKanjiPad(){const cv=$('#kcv');if(!cv)return;const cx=cv.getContext
 ACT.kjclear=()=>{const cv=$('#kcv');if(cv)cv.getContext('2d').clearRect(0,0,cv.width,cv.height)};
 
 /* ================= lesson can-do goals + culture ================= */
-function lessonTop(n){const X=LESSON_EXTRA[n];if(!X)return '';const c=S.cando[n]||{};
+function lessonTop(n){const L=LESSONS.find(l=>l.n===n),miss=unknownKana(JSON.stringify(L.vocab)+JSON.stringify(L.pts.map(p=>p.ex.map(e=>e[0])))),hm=miss.filter(c=>/[ぁ-ゖ]/.test(c)),km=miss.filter(c=>!/[ぁ-ゖ]/.test(c));
+ const warn=miss.length?`<div class="tip" style="margin:4px 0 14px;border-left:4px solid var(--red)"><b>Kana you haven’t learned yet</b><p class="jp" style="font-size:20px;margin:6px 0">${esc(miss.join(' '))}</p><p class="small" style="margin:0">${hm.length?'This lesson uses hiragana you haven’t started, so learn those first (Kana chart, or keep doing your Review cards). ':''}${km.length?`It also uses a few katakana words${hm.length?'':''}; those come later in the course, so just read them with the romaji for now.`:''} Words with kana you haven’t learned stay out of your reviews until you have.</p><a class="btn sm" href="#kana" style="margin-top:8px">Kana chart</a></div>`:'';
+ return warn+lessonTop2(n)}
+function lessonTop2(n){const X=LESSON_EXTRA[n];if(!X)return '';const c=S.cando[n]||{};
  return `<div class="tip" style="margin:4px 0 18px"><b>By the end of this lesson you can…</b><div style="margin-top:6px">${X.cando.map((t,i)=>`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;padding:4px 0"><span>${esc(t)}</span><span style="white-space:nowrap">${[1,2,3].map(s=>`<button data-act="cando" data-n="${n}" data-i="${i}" data-s="${s}" aria-label="${s} of 3" style="background:none;border:0;font-size:20px;padding:2px;color:${(c[i]||0)>=s?'var(--red)':'var(--line)'}">★</button>`).join('')}</span></div>`).join('')}</div><div class="small mut">Rate yourself after the lesson: ★ with help, ★★ on my own, ★★★ easily.</div></div>`}
 function lessonBottom(n){const X=LESSON_EXTRA[n];return X?`<div style="border-top:1px solid var(--line);padding:20px 0 8px"><h2 style="font-size:22px">Culture note</h2><p>${esc(X.culture)}</p></div>`:''}
 ACT.cando=b=>{const n=b.dataset.n,i=b.dataset.i,s=+b.dataset.s;S.cando[n]=Object.assign({},S.cando[n]||{},{[i]:s});save();render()};
